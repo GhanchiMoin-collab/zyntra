@@ -10852,7 +10852,7 @@ function fmtNum(n){
     return String(n);
 }
 function fmtDur(s){ s = Math.max(0, Math.round(s || 0)); const m = Math.floor(s / 60); return m + ":" + String(s % 60).padStart(2, "0"); }
-function fmtWatch(sec){ const m = Math.round((sec || 0) / 60); return m >= 60 ? (Math.floor(m / 60) + " h " + (m % 60) + " min") : m + " min"; }
+function fmtWatch(sec){ const m = Math.round((sec || 0) / 60); return m >= 60 ? (Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "")) : m + " min"; }
 function timeAgo(ms){
     if(!ms) return "";
     const s = Math.max(1, Math.round((Date.now() - ms) / 1000));
@@ -10939,46 +10939,109 @@ function confirmBox(o){
     });
 }
 async function copyText(t){ try { await navigator.clipboard.writeText(t); toast("Link copied"); } catch(e){ prompt("Copy this link:", t); } }
+// small inline icon set (consistent on every device, unlike emoji)
+const IC = {
+    home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    upload: '<path d="M12 16V4m0 0-5 5m5-5 5 5M4 20h16"/>',
+    studio: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+    bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    bug: '<path d="M8 2l1.9 1.9M16 2l-1.9 1.9"/><path d="M9 7.1V6a3 3 0 0 1 6 0v1.1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z"/><path d="M12 20v-9M6.5 13H2M17.5 13H22M6 17l-3 1M18 17l3 1"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    play: '<path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z" fill="currentColor" stroke="none"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    film: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+    trending: '<path d="m3 17 6-6 4 4 8-8M15 7h6v6"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+    like: '<path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9H19a2 2 0 0 1 2 2.3l-1.3 7A2 2 0 0 1 17.8 20H7"/>',
+    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+    flag: '<path d="M4 22V4M4 4h13l-2 4 2 4H4"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+    edit: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    gear: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+    discord: '<path d="M8 8c2.7-1 5.3-1 8 0M7 16c3.3 1.3 6.7 1.3 10 0M8 8 6 18c1 .8 2.2 1.4 3.5 1.7l.8-1.5M16 8l2 10c-1 .8-2.200 1.400-3.500 1.700l-.8-1.500"/><circle cx="9.500" cy="12.500" r="1" fill="currentColor"/><circle cx="14.500" cy="12.500" r="1" fill="currentColor"/>',
+    check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+    sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800zM19 16l.8 2.200L22 19l-2.200.8L19 22l-.8-2.200L16 19l2.200-.8z"/>'
+};
+const ico = (n, sz) => `<svg class="mo-ic" width="${sz || 18}" height="${sz || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ""}</svg>`;
+
 function heroHTML(){
     const ch = me && me.channel;
-    return `<section class="mo-hero"><div><h1>Create. <span>Share.</span> Discover.</h1><p>Watch what people are building with Zyntra AI — and share your own creations, tutorials and discoveries with the community.</p>
-      <div class="mo-row">${ch ? '<a class="mo-btn pri" href="/moments/upload" data-go>⬆ Upload a video</a><a class="mo-btn" href="/moments/studio" data-go>Open Studio</a>' : '<a class="mo-btn pri" href="/moments/create-channel" data-go>✨ Create your channel</a>'}<a class="mo-btn" href="${DISCORD_URL}" target="_blank" rel="noopener noreferrer">💬 Join our Discord</a></div></div></section>`;
+    return `<section class="mo-hero"><div class="mo-hero-copy"><span class="mo-eyebrow">${ico("sparkle", 14)} Made with Zyntra AI</span>
+      <h1>Create. <span>Share.</span> Discover.</h1><p>Watch what people are building with Zyntra AI — and share your own creations, tutorials and discoveries with the community.</p>
+      <div class="mo-row">${ch ? `<a class="mo-btn pri lg" href="/moments/upload" data-go>${ico("upload", 16)} Upload a video</a><a class="mo-btn lg" href="/moments/studio" data-go>Open Studio</a>` : `<a class="mo-btn pri lg" href="/moments/create-channel" data-go>${ico("plus", 16)} Create your channel</a>`}<a class="mo-btn lg ghost" href="${DISCORD_URL}" target="_blank" rel="noopener noreferrer">${ico("discord", 16)} Discord</a></div></div>
+      <div class="mo-hero-feat" id="moFeat" aria-label="Featured video"></div></section>`;
+}
+function featHTML(v){
+    const ch = v.channel || {};
+    return `<a class="mo-feat" href="/moments/watch/${esc(v.id)}" data-go><div class="mo-feat-img"><img src="${esc(v.thumbUrl)}" alt=""><span class="mo-playbtn">${ico("play", 22)}</span><span class="mo-dur">${fmtDur(v.durationSec)}</span></div>
+      <div class="mo-feat-meta"><span class="mo-eyebrow">${ico("trending", 13)} Trending now</span><div class="mo-feat-title">${esc(v.title)}</div><div class="mo-sub">${esc(ch.name || "")} ${badges(ch)} · ${fmtNum(v.verifiedViews)} views</div></div></a>`;
 }
 function gettingStarted(){
     return `<div class="mo-panel mo-start"><h3>👋 Welcome to your Studio</h3><p class="mo-sub" style="margin:0 0 12px">Three steps to your first video:</p><ol><li><b>Upload</b> a short video (MP4, WebM or MOV).</li><li>We <b>review</b> it before it goes public — you'll get a notification.</li><li>Once approved, <b>share</b> the link and watch your analytics grow.</li></ol><a class="mo-btn pri" href="/moments/upload" data-go>⬆ Upload your first video</a></div>`;
 }
-const skeletons = n => '<div class="mo-grid">' + Array.from({ length: n }, () => '<div class="mo-skel"></div>').join("") + "</div>";
+const skeletons = n => '<div class="mo-grid">' + skelCards(n) + "</div>";
 const emptyBox = (icon, msg) => `<div class="mo-empty"><div style="font-size:40px">${icon}</div><p>${esc(msg)}</p></div>`;
 const avatar = (ch, cls) => ch && ch.avatarUrl ? `<img class="mo-av ${cls || ""}" src="${esc(ch.avatarUrl)}" alt="" loading="lazy">` : `<span class="mo-av ${cls || ""}" aria-hidden="true">${esc(((ch && (ch.name || ch.handle)) || "Z")[0].toUpperCase())}</span>`;
 const badges = ch => (ch.badges || []).map(b => `<span title="${esc(b)}">${BADGE_EMOJI[b] || "🏅"}</span>`).join(" ");
 function card(v){
     const ch = v.channel || {};
     return `<a class="mo-card" href="/moments/watch/${esc(v.id)}" data-go>
-      <div class="mo-thumb"><img src="${esc(v.thumbUrl)}" alt="" loading="lazy"><span class="mo-dur">${fmtDur(v.durationSec)}</span></div>
-      <div class="mo-meta">${avatar(ch)}<div><div class="mo-ttl">${esc(v.title)}</div>
-      <div class="mo-sub">${esc(ch.name || "")} ${badges(ch)}</div>
-      <div class="mo-sub">${fmtNum(v.verifiedViews)} verified views · ${timeAgo(v.publishedAt)}</div></div></div></a>`;
+      <div class="mo-thumb"><img src="${esc(v.thumbUrl)}" alt="" loading="lazy"><span class="mo-play">${ico("play", 20)}</span><span class="mo-dur">${fmtDur(v.durationSec)}</span></div>
+      <div class="mo-meta">${avatar(ch)}<div class="mo-metatxt"><div class="mo-ttl">${esc(v.title)}</div>
+      <div class="mo-sub mo-ch">${esc(ch.name || "")} ${badges(ch)}</div>
+      <div class="mo-sub">${fmtNum(v.verifiedViews)} views · ${timeAgo(v.publishedAt)}</div></div></div></a>`;
 }
-function setBusy(btn, busy, label){ if(!btn) return; btn.disabled = busy; if(label != null) btn.dataset.l = btn.dataset.l || btn.textContent; btn.textContent = busy ? (label || "…") : (btn.dataset.l || btn.textContent); }
+function relCard(v){
+    const ch = v.channel || {};
+    return `<a class="mo-rel-card" href="/moments/watch/${esc(v.id)}" data-go><div class="mo-thumb sm"><img src="${esc(v.thumbUrl)}" alt="" loading="lazy"><span class="mo-dur">${fmtDur(v.durationSec)}</span></div>
+      <div class="mo-relmeta"><div class="mo-ttl">${esc(v.title)}</div><div class="mo-sub mo-ch">${esc(ch.name || "")} ${badges(ch)}</div><div class="mo-sub">${fmtNum(v.verifiedViews)} views · ${timeAgo(v.publishedAt)}</div></div></a>`;
+}
+// disables a button and shows a busy label; restores the original content (including icons) afterwards
+function setBusy(btn, busy, label){
+    if(!btn) return;
+    if(busy){ if(btn.dataset.h === undefined) btn.dataset.h = btn.innerHTML; btn.disabled = true; btn.textContent = label || "…"; }
+    else { btn.disabled = false; if(btn.dataset.h !== undefined){ btn.innerHTML = btn.dataset.h; delete btn.dataset.h; } }
+}
 function bind(sel, ev, fn){ root.querySelectorAll(sel).forEach(el => el.addEventListener(ev, fn)); }
+const skelCards = n => Array.from({ length: n }, () => '<div class="mo-skelcard"><div class="mo-skel"></div><div class="mo-skrow"><i></i><div><b></b><b class="s"></b></div></div></div>').join("");
 function chart(series, key, label){
     const vals = series.map(d => d[key] || 0); const max = Math.max(1, ...vals);
-    const W = 560, H = 190, pad = 24, bw = (W - pad * 2) / vals.length;
-    const bars = vals.map((v, i) => { const bh = Math.round((H - pad * 2) * v / max); return `<rect x="${(pad + i * bw + 1).toFixed(1)}" y="${H - pad - bh}" width="${Math.max(2, bw - 2).toFixed(1)}" height="${v ? Math.max(bh, 1) : 0}" rx="2"><title>${fmtDay(series[i].day)}: ${v}</title></rect>`; }).join("");
-    return `<svg class="mo-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}, last ${vals.length} days"><defs><linearGradient id="mog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b45cff"/><stop offset="1" stop-color="#6e5cff"/></linearGradient></defs>${bars}<text x="${pad}" y="${H - 6}">${fmtDay(series[0].day)}</text><text x="${W - pad}" y="${H - 6}" text-anchor="end">${fmtDay(series[series.length - 1].day)}</text><text x="${pad}" y="12">peak ${fmtNum(max)}</text></svg>`;
+    const W = 900, H = 250, padL = 44, padR = 12, padT = 14, padB = 30, bw = (W - padL - padR) / vals.length, ph = H - padT - padB;
+    const nice = Math.max(1, max); const grid = [0, .5, 1].map(f => { const y = padT + ph - ph * f; return `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" class="gl"/><text x="${padL - 8}" y="${y + 3.5}" text-anchor="end">${fmtNum(Math.round(nice * f))}</text>`; }).join("");
+    const bars = vals.map((v, i) => { const bh = Math.round(ph * v / max); return `<rect x="${(padL + i * bw + bw * .14).toFixed(1)}" y="${padT + ph - bh}" width="${Math.max(2, bw * .72).toFixed(1)}" height="${v ? Math.max(bh, 2) : 0}" rx="3"><title>${fmtDay(series[i].day)}: ${fmtNum(v)}</title></rect>`; }).join("");
+    const mid = Math.floor(series.length / 2);
+    return `<svg class="mo-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}, last ${vals.length} days"><defs><linearGradient id="mog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b45cff"/><stop offset="1" stop-color="#6e5cff"/></linearGradient></defs>${grid}${bars}<text x="${padL}" y="${H - 8}">${fmtDay(series[0].day)}</text><text x="${(padL + W - padR) / 2}" y="${H - 8}" text-anchor="middle">${fmtDay(series[mid].day)}</text><text x="${W - padR}" y="${H - 8}" text-anchor="end">${fmtDay(series[series.length - 1].day)}</text></svg>`;
 }
 
 // ---------------- shell ----------------
 function shell(inner){
-    const ch = me && me.channel;
+    const ch = me && me.channel, path = location.pathname.replace(/\/+$/, "");
+    const on = (p) => (p === "/moments" ? path === "/moments" || path.startsWith("/moments/watch") || path.startsWith("/moments/c/") : path.startsWith(p)) ? " on" : "";
+    const bell = me && me.unread ? `<span class="mo-badge">${me.unread > 49 ? "50+" : me.unread}</span>` : "";
     root.innerHTML = `<header class="mo-top">
-      <button class="mo-brand" data-go-home aria-label="Zyntra Moments home"><span>🎬</span><span class="g">Zyntra Moments</span></button>
-      <form class="mo-search" role="search" id="moSearch"><input type="search" placeholder="Search videos and channels" aria-label="Search" maxlength="60" value="${esc(new URLSearchParams(location.search).get("q") || "")}"><button aria-label="Search">🔍</button></form>
-      ${ch ? '<a class="mo-btn pri" href="/moments/upload" data-go aria-label="Upload" title="Upload">⬆<span class="mo-lbl"> Upload</span></a><a class="mo-btn" href="/moments/studio" data-go aria-label="Studio" title="Studio">🎛<span class="mo-lbl"> Studio</span></a>' : '<a class="mo-btn pri" href="/moments/create-channel" data-go>Create channel</a>'}
-      <a class="mo-btn" href="/moments/notifications" data-go aria-label="Notifications">🔔${me && me.unread ? `<span class="mo-badge">${me.unread > 49 ? "50+" : me.unread}</span>` : ""}</a>
-      <a class="mo-btn" href="/moments/bugs" data-go aria-label="Bug reports" title="Bug reports">🐞<span class="mo-lbl"> Bug reports</span></a>
-      ${me && me.isAdmin ? '<a class="mo-btn" href="/moments/admin" data-go aria-label="Admin" title="Admin">🛡<span class="mo-lbl"> Admin</span></a>' : ""}
-    </header><main id="moMain">${inner}</main>`;
+      <button class="mo-brand" data-go-home aria-label="Zyntra Moments home"><span class="mo-logo">${ico("film", 17)}</span><span class="g">Zyntra Moments</span></button>
+      <form class="mo-search" role="search" id="moSearch">${ico("search", 16)}<input type="search" placeholder="Search videos and channels" aria-label="Search" maxlength="60" value="${esc(new URLSearchParams(location.search).get("q") || "")}"><button aria-label="Search">Search</button></form>
+      <div class="mo-actions">
+        ${ch ? `<a class="mo-btn pri" href="/moments/upload" data-go aria-label="Upload" title="Upload">${ico("upload", 16)}<span class="mo-lbl">Upload</span></a><a class="mo-btn" href="/moments/studio" data-go aria-label="Studio" title="Studio">${ico("studio", 16)}<span class="mo-lbl">Studio</span></a>` : `<a class="mo-btn pri" href="/moments/create-channel" data-go>${ico("plus", 16)}<span class="mo-lbl">Create channel</span></a>`}
+        <a class="mo-btn icon" href="/moments/notifications" data-go aria-label="Notifications" title="Notifications">${ico("bell", 18)}${bell}</a>
+        <a class="mo-btn icon" href="/moments/bugs" data-go aria-label="Bug reports" title="Bug reports">${ico("bug", 18)}</a>
+        ${me && me.isAdmin ? `<a class="mo-btn icon" href="/moments/admin" data-go aria-label="Admin" title="Admin">${ico("shield", 18)}</a>` : ""}
+      </div></header><main id="moMain">${inner}</main>
+      <nav class="mo-tabbar" aria-label="Moments navigation">
+        <a href="/moments" data-go class="${on("/moments").trim()}">${ico("home", 22)}<span>Home</span></a>
+        <a href="/moments/notifications" data-go class="${on("/moments/notifications").trim()}">${ico("bell", 22)}${bell}<span>Alerts</span></a>
+        <a href="${ch ? "/moments/upload" : "/moments/create-channel"}" data-go class="mo-fab" aria-label="${ch ? "Upload" : "Create channel"}">${ico("plus", 26)}</a>
+        <a href="${ch ? "/moments/studio" : DISCORD_URL}" ${ch ? "data-go" : 'target="_blank" rel="noopener noreferrer"'} class="${on("/moments/studio").trim()}">${ico(ch ? "studio" : "discord", 22)}<span>${ch ? "Studio" : "Community"}</span></a>
+        <a href="/moments/bugs" data-go class="${on("/moments/bugs").trim()}">${ico("bug", 22)}<span>Help</span></a>
+      </nav>`;
     const f = $("moSearch");
     f.addEventListener("submit", e => { e.preventDefault(); const q = f.querySelector("input").value.trim(); go(q.length >= 2 ? "/moments?q=" + encodeURIComponent(q) : "/moments"); });
     root.querySelector("[data-go-home]").addEventListener("click", () => go("/moments"));
@@ -10996,17 +11059,24 @@ async function viewHome(){
     setTitle("");
     let sort = "trending";
     shell(`${heroHTML()}<div class="mo-tabs" role="tablist" aria-label="Feed">
-      <button class="mo-tab" role="tab" data-sort="trending">🔥 Trending</button><button class="mo-tab" role="tab" data-sort="new">🆕 New</button><button class="mo-tab" role="tab" data-sort="recommended">✨ For you</button></div>
+      <button class="mo-tab" role="tab" data-sort="trending">${ico("trending", 15)} Trending</button><button class="mo-tab" role="tab" data-sort="new">${ico("clock", 15)} New</button><button class="mo-tab" role="tab" data-sort="recommended">${ico("star", 15)} For you</button></div>
+      <div id="moTopics" class="mo-topics"></div>
       <div id="moGrid" class="mo-grid"></div><div id="moMore" style="text-align:center;margin:24px 0"></div>`);
     let cursor = null, loading = false, io = null;
     const grid = $("moGrid"), more = $("moMore");
     async function load(reset){
         if(loading) return; loading = true;
-        if(reset){ cursor = null; grid.innerHTML = ""; grid.insertAdjacentHTML("beforeend", Array.from({ length: 8 }, () => '<div class="mo-skel"></div>').join("")); }
+        if(reset){ cursor = null; grid.innerHTML = ""; grid.insertAdjacentHTML("beforeend", skelCards(8)); }
         more.innerHTML = "";
         try {
             const d = await api("GET", "feed", { sort, cursor: cursor || "", limit: 12 });
             if(reset) grid.innerHTML = "";
+            if(reset && d.videos.length){
+                const feat = $("moFeat"); if(feat && !feat.innerHTML) feat.innerHTML = featHTML(d.videos[0]);
+                const counts = {}; d.videos.forEach(v => (v.tags || []).forEach(t => { counts[t] = (counts[t] || 0) + 1; }));
+                const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).slice(0, 8);
+                const tp = $("moTopics"); if(tp && top.length) tp.innerHTML = top.map(t => `<a class="mo-chip" href="/moments?q=${encodeURIComponent(t)}" data-go>#${esc(t)}</a>`).join("");
+            }
             if(!d.videos.length && reset) grid.innerHTML = `<div style="grid-column:1/-1">${emptyBox("🎬", "No videos here yet. Be the first to share something you made in Zyntra!")}</div>`;
             grid.insertAdjacentHTML("beforeend", d.videos.map(card).join(""));
             cursor = d.next;
@@ -11039,25 +11109,33 @@ async function viewWatch(id){
     catch(e){ $("moMain").innerHTML = emptyBox("🚫", e.status === 404 ? "This video isn't available." : e.message); return; }
     const v = d.video, ch = d.channel; setTitle(v.title);
     const statusNote = v.status !== "approved" ? `<div class="mo-note mo-warn">Only you${me && me.isAdmin ? " and administrators" : ""} can see this video right now — status: <b>${esc(v.status)}</b>.</div>` : (v.visibility !== "public" ? `<div class="mo-note">This video is <b>${esc(v.visibility)}</b>${v.visibility === "private" ? " — only you can see it." : " — anyone with the link can watch."}</div>` : "");
-    $("moMain").innerHTML = `<div class="mo-watch"><div>
+    const dateStr = v.publishedAt ? new Date(v.publishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
+    const myInitial = me && me.channel ? esc((me.channel.name || "Z")[0].toUpperCase()) : "";
+    $("moMain").innerHTML = `<div class="mo-watch"><div class="mo-wmain">
       ${statusNote}
-      <video id="moVideo" class="mo-player" controls playsinline preload="metadata" ${d.posterUrl ? `poster="${esc(d.posterUrl)}"` : ""} src="${esc(d.videoUrl)}"></video>
-      <h2 style="margin:14px 0 6px">${esc(v.title)}</h2>
-      <div class="mo-row" style="justify-content:space-between">
-        <a class="mo-row" href="/moments/c/${esc(ch.handle)}" data-go>${avatar(ch)}<div><b>${esc(ch.name)}</b> ${badges(ch)}<div class="mo-sub">${ch.subscribers != null ? fmtNum(ch.subscribers) + " subscribers" : "@" + esc(ch.handle)}</div></div></a>
-        <div class="mo-row">
+      <div class="mo-playerwrap"><video id="moVideo" class="mo-player" controls playsinline preload="metadata" ${d.posterUrl ? `poster="${esc(d.posterUrl)}"` : ""} src="${esc(d.videoUrl)}"></video></div>
+      <h1 class="mo-wtitle">${esc(v.title)}</h1>
+      <div class="mo-wrow">
+        <a class="mo-chrow" href="/moments/c/${esc(ch.handle)}" data-go>${avatar(ch, "md")}<div><div class="mo-chname">${esc(ch.name)} ${badges(ch)}</div><div class="mo-sub">${ch.subscribers != null ? fmtNum(ch.subscribers) + " subscribers" : "@" + esc(ch.handle)}</div></div></a>
+        <div class="mo-wactions">
           ${d.owner ? "" : `<button class="mo-btn ${d.subscribed ? "on" : "pri"}" id="moSub">${d.subscribed ? "Subscribed ✓" : "Subscribe"}</button>`}
-          <button class="mo-btn ${d.liked ? "on" : ""}" id="moLike" aria-pressed="${d.liked}">👍 <span id="moLikes">${fmtNum(v.likes)}</span></button>
-          <button class="mo-btn" id="moShare">↗ Share</button>
-          ${d.owner ? "" : '<button class="mo-btn" id="moReport">⚑ Report</button>'}
+          <div class="mo-seg" role="group" aria-label="Video actions">
+            <button class="${d.liked ? "on" : ""}" id="moLike" aria-pressed="${d.liked}">${ico("like", 17)}<span id="moLikes">${fmtNum(v.likes)}</span></button>
+            <button id="moShare">${ico("share", 16)}<span>Share</span></button>
+            ${d.owner ? "" : `<button id="moReport">${ico("flag", 16)}<span>Report</span></button>`}
+          </div>
         </div></div>
-      <div class="mo-panel" style="margin-top:14px"><div class="mo-sub">${fmtNum(v.verifiedViews)} verified views · ${fmtNum(v.plays)} plays · ${timeAgo(v.publishedAt)}</div>
-        <p style="white-space:pre-wrap;margin:8px 0 0">${esc(v.description)}</p>
-        ${v.tags.length ? `<p class="mo-sub">${v.tags.map(t => "#" + esc(t)).join(" ")}</p>` : ""}</div>
-      <section aria-label="Comments"><h3><span id="moCmCount">${fmtNum(v.comments)}</span> comments</h3>
-        ${ch.commentsEnabled || d.owner ? `<div class="mo-row" style="align-items:flex-start"><textarea id="moCmText" class="mo-in" maxlength="500" rows="2" placeholder="Add a comment" aria-label="Add a comment"></textarea><button class="mo-btn pri" id="moCmSend">Post</button></div><div class="mo-err" id="moCmErr"></div>` : '<p class="mo-sub">Comments are turned off for this channel.</p>'}
+      <div class="mo-desc" id="moDesc"><div class="mo-descmeta"><b>${fmtNum(v.verifiedViews)} views</b><span>${fmtNum(v.plays)} plays</span><span>${dateStr}</span></div>
+        <div class="mo-desctxt" id="moDescTxt">${v.description ? esc(v.description) : '<span class="mo-sub">No description.</span>'}</div>
+        ${v.tags.length ? `<div class="mo-tags">${v.tags.map(t => `<a class="mo-chip" href="/moments?q=${encodeURIComponent(t)}" data-go>#${esc(t)}</a>`).join("")}</div>` : ""}
+        <button class="mo-more" id="moDescBtn" hidden>Show more</button></div>
+      <section class="mo-comments" aria-label="Comments"><h3 class="mo-chead3"><span id="moCmCount">${fmtNum(v.comments)}</span> comments</h3>
+        ${ch.commentsEnabled || d.owner ? `<div class="mo-composer"><span class="mo-av" aria-hidden="true">${myInitial || ico("users", 16)}</span><div class="mo-cfield"><textarea id="moCmText" maxlength="500" rows="1" placeholder="Add a comment…" aria-label="Add a comment"></textarea><div class="mo-cbar"><span class="mo-sub" id="moCmN">0 / 500</span><button class="mo-btn pri" id="moCmSend">Comment</button></div></div></div><div class="mo-err" id="moCmErr"></div>` : '<p class="mo-sub">Comments are turned off for this channel.</p>'}
         <div id="moCms"></div><div id="moCmMore"></div></section></div>
-      <aside><h3>More to watch</h3><div style="display:grid;gap:14px">${d.related.map(card).join("") || '<p class="mo-sub">Nothing else yet.</p>'}</div></aside></div>`;
+      <aside class="mo-wside"><h3 class="mo-chead3">Up next</h3><div class="mo-rel">${d.related.map(relCard).join("") || '<p class="mo-sub">Nothing else yet.</p>'}</div></aside></div>`;
+    // collapsible description + auto-growing comment box
+    { const t = $("moDescTxt"), b = $("moDescBtn"); if(t && t.scrollHeight > t.clientHeight + 4){ b.hidden = false; b.onclick = () => { const open = $("moDesc").classList.toggle("open"); b.textContent = open ? "Show less" : "Show more"; }; } }
+    { const ta = $("moCmText"), n = $("moCmN"); if(ta) ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight) + "px"; n.textContent = ta.value.length + " / 500"; }); }
 
     // like / subscribe / share / report
     $("moLike").onclick = async () => { if(needSignIn()) return; try { const r = await api("POST", "video-like", { id, like: !d.liked }); d.liked = r.liked; v.likes += r.liked ? 1 : -1; $("moLike").classList.toggle("on", d.liked); $("moLike").setAttribute("aria-pressed", d.liked); $("moLikes").textContent = fmtNum(v.likes); } catch(e){ toast(e.message); } };
@@ -11089,7 +11167,7 @@ async function viewWatch(id){
     if(send) send.onclick = async () => {
         if(needSignIn()) return; const t = $("moCmText"); $("moCmErr").textContent = ""; if(!t.value.trim()) return;
         setBusy(send, true, "Posting…");
-        try { const r = await api("POST", "comment-add", { id, text: t.value }); cms.insertAdjacentHTML("afterbegin", cmHTML(r.comment)); t.value = ""; $("moCmCount").textContent = fmtNum(++v.comments); } catch(e){ $("moCmErr").textContent = e.message; }
+        try { const r = await api("POST", "comment-add", { id, text: t.value }); cms.insertAdjacentHTML("afterbegin", cmHTML(r.comment)); t.value = ""; t.style.height = "auto"; if($("moCmN")) $("moCmN").textContent = "0 / 500"; $("moCmCount").textContent = fmtNum(++v.comments); } catch(e){ $("moCmErr").textContent = e.message; }
         setBusy(send, false);
     };
     loadComments();
@@ -11124,12 +11202,26 @@ async function viewChannel(handle){
     shell('<div class="mo-skel" style="aspect-ratio:5/1"></div>');
     let d; try { d = await api("GET", "channel", { handle }); } catch(e){ $("moMain").innerHTML = emptyBox("🚫", e.status === 404 ? "Channel not found." : e.message); return; }
     const ch = d.channel; setTitle(ch.name);
-    $("moMain").innerHTML = `<div class="mo-banner" ${ch.bannerUrl ? `style="background-image:url('${esc(ch.bannerUrl)}')"` : ""}></div>
-    <div class="mo-chead">${avatar(ch, "lg")}<div style="flex:1;min-width:200px"><h2 style="margin:0">${esc(ch.name)} ${badges(ch)}</h2>
-      <div class="mo-sub">@${esc(ch.handle)}${ch.subscribers != null ? " · " + fmtNum(ch.subscribers) + " subscribers" : ""} · ${fmtNum(ch.videos)} videos · ${fmtNum(ch.verifiedViews)} verified views</div></div>
-      <div class="mo-row">${d.owner ? '<a class="mo-btn pri" href="/moments/studio" data-go>Open Studio</a>' : `<button class="mo-btn ${d.subscribed ? "on" : "pri"}" id="moSub">${d.subscribed ? "Subscribed ✓" : "Subscribe"}</button><button class="mo-btn" id="moRepCh">⚑ Report</button>`}</div></div>
-    ${ch.description ? `<div class="mo-panel"><p style="white-space:pre-wrap;margin:0">${esc(ch.description)}</p>${(ch.links || []).length ? `<p class="mo-row">${ch.links.map(l => `<a class="mo-btn" href="${esc(l)}" target="_blank" rel="noopener noreferrer nofollow">${esc(l.replace(/^https:\/\//, "").slice(0, 40))}</a>`).join("")}</p>` : ""}</div>` : ""}
-    ${d.owner ? '<div class="mo-note">This is your public page. Private, unlisted and pending videos aren\'t shown here — manage them in <a href="/moments/studio#videos" data-go style="text-decoration:underline">Studio</a>.</div>' : ""}${d.videos.length ? `<div class="mo-grid">${d.videos.map(card).join("")}</div>` : emptyBox("🎞", "No public videos yet.")}`;
+    const joined = ch.createdAt ? new Date(ch.createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "";
+    $("moMain").innerHTML = `<div class="mo-banner ${ch.bannerUrl ? "" : "dflt"}" ${ch.bannerUrl ? `style="background-image:url('${esc(ch.bannerUrl)}')"` : ""}></div>
+    <div class="mo-chead2"><div class="mo-chav">${avatar(ch, "xl")}</div>
+      <div class="mo-chinfo"><h1>${esc(ch.name)} ${badges(ch)}</h1><div class="mo-sub">@${esc(ch.handle)}</div>
+        <div class="mo-chstats">${ch.subscribers != null ? `<span>${ico("users", 14)}<b>${fmtNum(ch.subscribers)}</b> subscribers</span>` : ""}<span>${ico("film", 14)}<b>${fmtNum(ch.videos)}</b> videos</span><span>${ico("eye", 14)}<b>${fmtNum(ch.verifiedViews)}</b> views</span></div></div>
+      <div class="mo-chact">${d.owner ? `<a class="mo-btn pri" href="/moments/studio" data-go>${ico("studio", 16)} Open Studio</a>` : `<button class="mo-btn ${d.subscribed ? "on" : "pri"}" id="moSub">${d.subscribed ? "Subscribed ✓" : "Subscribe"}</button><button class="mo-btn icon" id="moRepCh" title="Report channel" aria-label="Report channel">${ico("flag", 16)}</button>`}</div></div>
+    <div class="mo-tabs mo-chtabs" role="tablist"><button class="mo-tab" role="tab" data-ct="videos" aria-selected="true">${ico("film", 15)} Videos</button><button class="mo-tab" role="tab" data-ct="about" aria-selected="false">${ico("users", 15)} About</button></div>
+    <div id="moChBody"></div>`;
+    const body = $("moChBody");
+    const paint = tab => {
+        root.querySelectorAll("[data-ct]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.ct === tab)));
+        if(tab === "about"){
+            body.innerHTML = `<div class="mo-split"><div class="mo-panel"><h3>About</h3><p style="white-space:pre-wrap;margin:0;line-height:1.6">${ch.description ? esc(ch.description) : '<span class="mo-sub">This channel has no description yet.</span>'}</p>${(ch.links || []).length ? `<h3 style="margin-top:20px">Links</h3><p class="mo-row">${ch.links.map(l => `<a class="mo-btn" href="${esc(l)}" target="_blank" rel="noopener noreferrer nofollow">${ico("link", 14)} ${esc(l.replace(/^https:\/\//, "").slice(0, 40))}</a>`).join("")}</p>` : ""}</div>
+              <div class="mo-panel"><h3>Stats</h3><div class="mo-kv"><span>Joined</span><b>${esc(joined)}</b></div>${ch.subscribers != null ? `<div class="mo-kv"><span>Subscribers</span><b>${fmtNum(ch.subscribers)}</b></div>` : ""}<div class="mo-kv"><span>Videos</span><b>${fmtNum(ch.videos)}</b></div><div class="mo-kv"><span>Total views</span><b>${fmtNum(ch.verifiedViews)}</b></div></div></div>`;
+        } else {
+            body.innerHTML = `${d.owner ? '<div class="mo-note">This is your public page. Private, unlisted and pending videos aren\'t shown here — manage them in <a href="/moments/studio#videos" data-go style="text-decoration:underline">Studio</a>.</div>' : ""}${d.videos.length ? `<div class="mo-grid">${d.videos.map(card).join("")}</div>` : emptyBox("🎞", "No public videos yet.")}`;
+        }
+    };
+    root.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => paint(b.dataset.ct));
+    paint("videos");
     const sub = $("moSub"); if(sub){ let on = d.subscribed; sub.onclick = async () => { if(needSignIn()) return; try { const r = await api("POST", "channel-subscribe", { channelId: ch.id, subscribe: !on }); on = r.subscribed; sub.textContent = on ? "Subscribed ✓" : "Subscribe"; sub.className = "mo-btn " + (on ? "on" : "pri"); } catch(e){ toast(e.message); } }; }
     const rp = $("moRepCh"); if(rp) rp.onclick = () => { if(needSignIn()) return; reportDialog("channel", ch.id, null); };
 }
@@ -11206,7 +11298,7 @@ async function viewCreateChannel(){
     shell(""); setTitle("Create channel");
     if(!guard(false)) return;
     if(me.channel){ $("moMain").innerHTML = `<div class="mo-panel">You already have a channel: <a href="/moments/c/${esc(me.channel.handle)}" data-go><b>@${esc(me.channel.handle)}</b></a></div>`; return; }
-    $("moMain").innerHTML = `<div class="mo-panel mo-form" style="max-width:640px;margin:0 auto"><h2 style="margin-top:0">Create your channel</h2>
+    $("moMain").innerHTML = `<div class="mo-cc"><div class="mo-panel mo-form"><h2 style="margin-top:0">Create your channel</h2>
       <p class="mo-sub">A channel is optional — you only get one when you create it. Anyone can watch without one.</p>
       <label for="chName">Channel name</label><input type="text" id="chName" maxlength="40">
       <label for="chHandle">Handle</label><input type="text" id="chHandle" maxlength="30" placeholder="my_channel" autocapitalize="none"><div class="hint">3–30 letters, numbers or underscores. Unique, and it can't be changed later.</div>
@@ -11216,7 +11308,17 @@ async function viewCreateChannel(){
       <label for="chLinks">External links (optional, one per line, https only, max 5)</label><textarea id="chLinks" style="min-height:60px"></textarea>
       <div class="mo-note"><b>Community guidelines</b>${GUIDELINES}</div>
       <label class="mo-check"><input type="checkbox" id="chAgree"><span>I have read and agree to the Zyntra Moments community guidelines.</span></label>
-      <div class="mo-err" id="chErr" role="alert"></div><button class="mo-btn pri" id="chGo">Create channel</button></div>`;
+      <div class="mo-err" id="chErr" role="alert"></div><button class="mo-btn pri lg" id="chGo">${ico("plus", 16)} Create channel</button></div>
+      <aside class="mo-ccside"><div class="mo-prevcard" aria-label="Channel preview"><div class="mo-prevbanner" id="pvBanner"></div><div class="mo-prevav"><span class="mo-av xl" id="pvAv">?</span></div>
+        <div class="mo-prevbody"><div class="mo-prevname" id="pvName">Your channel name</div><div class="mo-sub" id="pvHandle">@your_handle</div><div class="mo-chstats" style="margin-top:10px"><span>${ico("users", 14)}<b>0</b> subscribers</span><span>${ico("film", 14)}<b>0</b> videos</span></div><p class="mo-sub" id="pvDesc" style="margin:12px 0 0;line-height:1.5">Your description will show here.</p></div></div>
+        <div class="mo-perks"><h3>What you get</h3><ul><li>${ico("chart", 16)} A Studio with real analytics</li><li>${ico("upload", 16)} Share videos once they pass review</li><li>${ico("trophy", 16)} Milestones and creator rewards</li><li>${ico("bell", 16)} Notifications for likes, comments and subscribers</li></ul></div></aside></div>`;
+    // live preview of the channel card while typing / choosing pictures
+    { const pvN = $("pvName"), pvH = $("pvHandle"), pvD = $("pvDesc"), pvA = $("pvAv"), pvB = $("pvBanner");
+      $("chName").addEventListener("input", e => { const v = e.target.value.trim(); pvN.textContent = v || "Your channel name"; if(!pvA.style.backgroundImage) pvA.textContent = (v[0] || "?").toUpperCase(); });
+      $("chHandle").addEventListener("input", e => { const v = e.target.value.trim().toLowerCase().replace(/^@/, ""); pvH.textContent = "@" + (v || "your_handle"); });
+      $("chDesc").addEventListener("input", e => { pvD.textContent = e.target.value.trim().slice(0, 140) || "Your description will show here."; });
+      $("chAvatar").addEventListener("change", e => { const f = e.target.files[0]; if(!f) return; pvA.style.backgroundImage = `url(${URL.createObjectURL(f)})`; pvA.style.backgroundSize = "cover"; pvA.textContent = ""; });
+      $("chBanner").addEventListener("change", e => { const f = e.target.files[0]; if(!f) return; pvB.style.backgroundImage = `url(${URL.createObjectURL(f)})`; }); }
     $("chGo").onclick = async () => {
         const btn = $("chGo"), err = $("chErr"); err.textContent = "";
         const name = $("chName").value.trim(), handle = $("chHandle").value.trim().toLowerCase().replace(/^@/, "");
@@ -11244,17 +11346,27 @@ async function viewUpload(){
         return;
     }
     const L = me.limits;
-    $("moMain").innerHTML = `<div class="mo-panel mo-form" style="max-width:720px;margin:0 auto"><h2 style="margin-top:0">Upload a video</h2>
-      <div class="mo-note">Every upload is <b>reviewed before it's published</b>. Automated checks are only a first pass and aren't perfect, so a person looks at anything that goes public. Max ${L.videoMb} MB and ${Math.round(L.durationSec / 60)} minutes · MP4, WebM or MOV.</div>
-      <label for="upFile">Video file</label><input type="file" id="upFile" accept="video/mp4,video/webm,video/quicktime"><div id="upInfo" class="hint"></div>
-      <div id="upThumbBox" style="display:none"><label>Thumbnail</label><img id="upThumb" alt="Thumbnail preview" style="max-width:280px;border-radius:12px;display:block"><label for="upThumbFile" class="hint">Use your own image instead (optional)</label><input type="file" id="upThumbFile" accept="image/png,image/jpeg,image/webp"></div>
-      <label for="upTitle">Title</label><input type="text" id="upTitle" maxlength="100">
-      <label for="upDesc">Description</label><textarea id="upDesc" maxlength="2000"></textarea>
-      <label for="upTags">Tags (comma separated, up to 8)</label><input type="text" id="upTags" maxlength="120">
-      <label for="upVis">Visibility</label><select id="upVis"><option value="public">Public — listed after approval</option><option value="unlisted">Unlisted — anyone with the link, after approval</option><option value="private">Private — only me</option></select>
-      <label class="mo-check"><input type="checkbox" id="upOk"><span>This is my own content or I have permission to share it, it follows the community guidelines, and it doesn't show passwords, API keys or private information.</span></label>
-      <div class="mo-prog" id="upProgWrap" style="display:none"><i id="upProg"></i></div><div id="upStatus" class="hint" role="status"></div><div class="mo-err" id="upErr" role="alert"></div>
-      <div class="mo-row"><button class="mo-btn pri" id="upGo" disabled>Upload for review</button><button class="mo-btn" id="upCancel" style="display:none">Cancel</button></div></div>`;
+    $("moMain").innerHTML = `<div class="mo-upload"><div class="mo-uhead"><h2>Upload a video</h2><div class="mo-sub">Every upload is <b>reviewed before it's published</b>. Automated checks are only a first pass, so a person looks at anything that goes public.</div></div>
+      <div class="mo-ugrid mo-form">
+        <div class="mo-panel mo-uleft">
+          <label class="mo-drop" for="upFile" id="upDrop"><span class="mo-dropicon">${ico("upload", 30)}</span><b id="upDropT">Drag a video here</b><span class="mo-sub" id="upInfo">or click to browse · MP4, WebM or MOV · up to ${L.videoMb} MB and ${Math.round(L.durationSec / 60)} minutes</span></label>
+          <input type="file" id="upFile" class="mo-hidefile" accept="video/mp4,video/webm,video/quicktime">
+          <div id="upThumbBox" style="display:none"><img id="upThumb" alt="Thumbnail preview" class="mo-upthumb"><label for="upThumbFile" class="mo-sub" style="display:block;margin:10px 0 6px;font-weight:550">Use your own thumbnail instead (optional)</label><input type="file" id="upThumbFile" accept="image/png,image/jpeg,image/webp"></div>
+        </div>
+        <div class="mo-panel mo-uright">
+          <label for="upTitle" style="margin-top:0">Title</label><input type="text" id="upTitle" maxlength="100" placeholder="Give your video a clear title">
+          <label for="upDesc">Description</label><textarea id="upDesc" maxlength="2000" placeholder="What is this video about?"></textarea>
+          <label for="upTags">Tags <span class="hint" style="font-weight:400">(comma separated, up to 8)</span></label><input type="text" id="upTags" maxlength="120" placeholder="zyntra, tutorial, poster">
+          <label for="upVis">Visibility</label><select id="upVis"><option value="public">Public — listed after approval</option><option value="unlisted">Unlisted — anyone with the link, after approval</option><option value="private">Private — only me</option></select>
+          <label class="mo-check"><input type="checkbox" id="upOk"><span>This is my own content or I have permission to share it, it follows the community guidelines, and it doesn't show passwords, API keys or private information.</span></label>
+          <div class="mo-prog" id="upProgWrap" style="display:none"><i id="upProg"></i></div><div id="upStatus" class="hint" role="status"></div><div class="mo-err" id="upErr" role="alert"></div>
+          <div class="mo-row"><button class="mo-btn pri lg" id="upGo" disabled>${ico("upload", 16)} Upload for review</button><button class="mo-btn lg" id="upCancel" style="display:none">Cancel</button></div>
+        </div></div></div>`;
+    // drag & drop onto the big drop area
+    { const dz = $("upDrop"), inp = $("upFile");
+      ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("over"); }));
+      ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("over"); }));
+      dz.addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(!f) return; try { const dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files; } catch(er){} inp.dispatchEvent(new Event("change")); }); }
     let analysis = null, file = null, customThumb = null, ctx = { id: null, v: false, t: false }, ctl = null;
     const info = $("upInfo"), err = $("upErr");
     $("upFile").onchange = async e => {
@@ -11266,7 +11378,7 @@ async function viewUpload(){
         try {
             analysis = await analyzeVideo(file);
             if(analysis.duration > L.durationSec) { analysis = null; info.textContent = ""; return err.textContent = `Videos can be up to ${Math.round(L.durationSec / 60)} minutes.`; }
-            info.textContent = `${fmtDur(analysis.duration)} · ${(file.size / 1048576).toFixed(1)} MB`;
+            info.textContent = `${fmtDur(analysis.duration)} · ${(file.size / 1048576).toFixed(1)} MB`; $("upDropT").textContent = file.name; $("upDrop").classList.add("has");
             $("upThumb").src = URL.createObjectURL(analysis.thumb); $("upThumbBox").style.display = "block";
             if(!$("upTitle").value) $("upTitle").value = file.name.replace(/\.[^.]+$/, "").slice(0, 100);
             $("upGo").disabled = false;
@@ -11298,23 +11410,28 @@ async function viewStudio(){
     shell(skeletons(4)); setTitle("Studio"); await loadMe(); shell(skeletons(4)); if(!guard(true)) return;
     let d; try { d = await api("GET", "studio"); } catch(e){ $("moMain").innerHTML = `<p class="mo-err">${esc(e.message)}</p>`; return; }
     let tab = (location.hash || "#overview").slice(1);
-    const T = { overview: "Overview", videos: "Videos", rewards: "Rewards", settings: "Settings" };
+    const T = { overview: "Overview", videos: "Videos", rewards: "Rewards", settings: "Settings" }, TI = { overview: "chart", videos: "film", rewards: "trophy", settings: "gear" };
     function draw(){
-        $("moMain").innerHTML = `<h2>Studio · ${esc(d.channel.name)}</h2><div class="mo-tabs" role="tablist">${Object.keys(T).map(k => `<button class="mo-tab" role="tab" data-t="${k}" aria-selected="${k === tab}">${T[k]}</button>`).join("")}</div><div id="stBody"></div>`;
+        $("moMain").innerHTML = `<div class="mo-shead"><div class="mo-sinfo">${avatar(d.channel, "md")}<div><h2>Studio</h2><div class="mo-sub">${esc(d.channel.name)} · @${esc(d.channel.handle)} ${badges(d.channel)}</div></div></div>
+          <div class="mo-row"><a class="mo-btn" href="/moments/c/${esc(d.channel.handle)}" data-go>${ico("eye", 15)} View channel</a><a class="mo-btn pri" href="/moments/upload" data-go>${ico("upload", 15)} Upload</a></div></div>
+          <div class="mo-tabs" role="tablist">${Object.keys(T).map(k => `<button class="mo-tab" role="tab" data-t="${k}" aria-selected="${k === tab}">${ico(TI[k], 15)} ${T[k]}</button>`).join("")}</div><div id="stBody"></div>`;
         root.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tab = b.dataset.t; history.replaceState({}, "", "#" + tab); draw(); });
         ({ overview: tOverview, videos: tVideos, rewards: tRewards, settings: tSettings }[tab] || tOverview)($("stBody"));
     }
     function tOverview(el){
         const t = d.totals; let key = "verified";
         const series = d.series.map(x => Object.assign({ watchMin: Math.round(x.watchSeconds / 60) }, x));
-        el.innerHTML = (d.videos.length ? "" : gettingStarted()) + `<div class="mo-stats">
-          <div class="mo-stat"><small>Verified views</small><b>${fmtNum(t.verifiedViews)}</b></div><div class="mo-stat"><small>Plays started</small><b>${fmtNum(t.plays)}</b></div>
-          <div class="mo-stat"><small>Subscribers</small><b>${fmtNum(t.subscribers)}</b></div><div class="mo-stat"><small>Watch time</small><b>${fmtWatch(t.watchSeconds)}</b></div>
-          <div class="mo-stat"><small>Likes</small><b>${fmtNum(t.likes)}</b></div><div class="mo-stat"><small>Comments</small><b>${fmtNum(t.comments)}</b></div>
-          <div class="mo-stat"><small>Engagement</small><b>${(t.engagementRate * 100).toFixed(1)}%</b></div><div class="mo-stat"><small>Public videos</small><b>${fmtNum(t.videos)}</b></div></div>
-        <div class="mo-panel"><div class="mo-row" style="justify-content:space-between"><h3 style="margin:0">Last 28 days</h3><select id="chK" class="mo-in" style="width:auto" aria-label="Metric"><option value="verified">Verified views</option><option value="plays">Plays started</option><option value="watchMin">Watch minutes</option><option value="likes">Likes</option><option value="comments">Comments</option><option value="subscribers">Net subscribers</option></select></div><div id="chBox"></div></div>
-        <div class="mo-note"><b>Verified views</b> count once per viewer per 24 hours, after real watching (30 seconds, or half of a video under a minute). Your own views, repeats and suspicious bursts are excluded. <b>Plays started</b> are just play events. Engagement = (likes + comments) ÷ verified views. All numbers come from stored activity — nothing here is estimated.</div>`;
-        const paint = () => { $("chBox").innerHTML = chart(series, key, $("chK").selectedOptions[0].textContent); }; $("chK").onchange = e => { key = e.target.value; paint(); }; paint();
+        const sum = (a, k) => a.reduce((n, x) => n + (x[k] || 0), 0), last7 = series.slice(-7), prev7 = series.slice(-14, -7);
+        const trend = k => { const a = sum(last7, k), b = sum(prev7, k); if(!a && !b) return '<span class="mo-trend">no activity this week</span>'; if(!b) return '<span class="mo-trend up">▲ new this week</span>'; const pc = Math.round((a - b) / b * 100); return `<span class="mo-trend ${pc >= 0 ? "up" : "down"}">${pc >= 0 ? "▲" : "▼"} ${Math.abs(pc)}% vs last week</span>`; };
+        const net = sum(last7, "subscribers"); const subTrend = `<span class="mo-trend ${net >= 0 ? "up" : "down"}">${net >= 0 ? "+" : "−"}${Math.abs(net)} this week</span>`;
+        const cards = [["Verified views", fmtNum(t.verifiedViews), "eye", trend("verified")], ["Plays started", fmtNum(t.plays), "play", trend("plays")], ["Subscribers", fmtNum(t.subscribers), "users", subTrend], ["Watch time", fmtWatch(t.watchSeconds), "clock", trend("watchSeconds")],
+                       ["Likes", fmtNum(t.likes), "like", trend("likes")], ["Comments", fmtNum(t.comments), "chat", trend("comments")], ["Engagement", (t.engagementRate * 100).toFixed(1) + "%", "chart", '<span class="mo-trend">likes + comments ÷ views</span>'], ["Public videos", fmtNum(t.videos), "film", ""]];
+        const metrics = [["verified", "Verified views"], ["plays", "Plays"], ["watchMin", "Watch minutes"], ["likes", "Likes"], ["comments", "Comments"], ["subscribers", "Net subscribers"]];
+        el.innerHTML = (d.videos.length ? "" : gettingStarted()) + `<div class="mo-stats2">${cards.map(([l, v, ic, tr]) => `<div class="mo-stat2"><span class="mo-sico">${ico(ic, 17)}</span><small>${l}</small><b>${v}</b>${tr}</div>`).join("")}</div>
+        <div class="mo-panel"><div class="mo-row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">Last 28 days</h3><div class="mo-chips" id="chK" role="tablist" aria-label="Metric">${metrics.map(([k, l]) => `<button class="mo-chip ${k === key ? "on" : ""}" data-k="${k}" role="tab" aria-selected="${k === key}">${l}</button>`).join("")}</div></div><div id="chBox"></div></div>
+        <div class="mo-note"><b>Verified views</b> count once per viewer per 24 hours, after real watching (30 seconds, or half of a video under a minute). Your own views, repeats and suspicious bursts are excluded. <b>Plays started</b> are just play events. All numbers come from stored activity — nothing here is estimated.</div>`;
+        const paint = () => { $("chBox").innerHTML = chart(series, key, (metrics.find(m => m[0] === key) || [])[1] || ""); el.querySelectorAll("#chK [data-k]").forEach(b => { b.classList.toggle("on", b.dataset.k === key); b.setAttribute("aria-selected", String(b.dataset.k === key)); }); };
+        el.querySelectorAll("#chK [data-k]").forEach(b => b.onclick = () => { key = b.dataset.k; paint(); }); paint();
     }
     function tVideos(el){
         if(!d.videos.length){ el.innerHTML = emptyBox("🎞", "No videos yet.") + '<p style="text-align:center"><a class="mo-btn pri" href="/moments/upload" data-go>Upload your first video</a></p>'; return; }
@@ -11334,10 +11451,10 @@ async function viewStudio(){
                 <div class="mo-vstats"><span title="Verified views">👁 ${fmtNum(v.verifiedViews)}</span><span title="Plays started">▶ ${fmtNum(v.plays)}</span><span title="Likes">👍 ${fmtNum(v.likes)}</span><span title="Comments">💬 ${fmtNum(v.comments)}</span><span>${timeAgo(v.createdAt)}</span></div>
               </div>
               <div class="mo-vact">
-                ${v.status !== "uploading" ? `<button class="mo-btn" data-ed="${esc(v.id)}">✏ Edit</button><button class="mo-btn" data-an="${esc(v.id)}">📊 Analytics</button>` : ""}
-                ${live ? `<button class="mo-btn" data-cp="${esc(v.id)}">🔗 Copy link</button>` : ""}
+                ${v.status !== "uploading" ? `<button class="mo-btn" data-ed="${esc(v.id)}">${ico("edit", 14)} Edit</button><button class="mo-btn" data-an="${esc(v.id)}">${ico("chart", 14)} Analytics</button>` : ""}
+                ${live ? `<button class="mo-btn" data-cp="${esc(v.id)}">${ico("link", 14)} Copy link</button>` : ""}
                 ${v.status === "rejected" && !v.appeal ? `<button class="mo-btn pri" data-ap="${esc(v.id)}">Appeal</button>` : ""}
-                <button class="mo-btn danger" data-rm="${esc(v.id)}">🗑 Delete</button>
+                <button class="mo-btn danger" data-rm="${esc(v.id)}">${ico("trash", 14)} Delete</button>
               </div></article>`;
         };
         el.innerHTML = `<div class="mo-vlist">${d.videos.map(row).join("")}</div>`;
@@ -11463,10 +11580,10 @@ async function viewNotifications(){
         catch(e){ $("ntList").innerHTML = `<p class="mo-err">${esc(e.message)}</p>`; }
     }
     $("ntAll").onclick = async () => { try { await api("POST", "notif-read", { all: true }); me.unread = 0; cursor = null; load(); shell0(); } catch(e){ toast(e.message); } };
-    const shell0 = () => { const b = root.querySelector(".mo-badge"); if(b) b.remove(); };
+    const shell0 = () => root.querySelectorAll(".mo-badge").forEach(b => b.remove());
     await load();
     // opening the page counts as reading: clear the bell (items already on screen stay dimmed/undimmed as loaded)
-    if(me.unread){ api("POST", "notif-read", { all: true }).then(() => { me.unread = 0; const b = root.querySelector(".mo-badge"); if(b) b.remove(); }).catch(() => {}); }
+    if(me.unread){ api("POST", "notif-read", { all: true }).then(() => { me.unread = 0; root.querySelectorAll(".mo-badge").forEach(b => b.remove()); }).catch(() => {}); }
 }
 
 // ---------------- admin (every call is re-checked on the server) ----------------
