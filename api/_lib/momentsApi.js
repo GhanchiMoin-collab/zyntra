@@ -211,7 +211,7 @@ function buildApi(deps, mem, shared) {
   const videoCard = (v, ch) => ({
     id: v.id, title: v.title, durationSec: v.durationSec || 0,
     thumbUrl: mediaUrl("thumb", v.id), publishedAt: v.publishedAt || null,
-    verifiedViews: v.verifiedViews || 0, likes: v.likes || 0, comments: v.comments || 0,
+    verifiedViews: v.verifiedViews || 0, likes: v.likes || 0, comments: v.comments || 0, tags: (v.tags || []).slice(0, 5),
     channel: channelCard(ch)
   });
   async function channelsFor(ids) {
@@ -532,7 +532,7 @@ function buildApi(deps, mem, shared) {
     totals.engagementRate = totals.verifiedViews ? (totals.likes + totals.comments) / totals.verifiedViews : 0;
     const claimMap = {}; claims.docs.forEach((d) => { claimMap[d.data().milestoneId] = d.data(); });
     const rewards = cfg.milestones.filter((m) => m.enabled !== false).map((m) => ({ id: m.id, title: m.title, metric: m.metric, threshold: m.threshold, progress: L.metricValue(ch, m.metric), reward: m.reward, claim: claimMap[m.id] ? { status: claimMap[m.id].status, note: claimMap[m.id].note || null, decidedAt: claimMap[m.id].decidedAt || null, createdAt: claimMap[m.id].createdAt } : null }));
-    return ok(res, { channel: { handle: ch.handle, name: ch.name, badges: ch.badges || [], decorations: ch.decorations || [], strikes: ch.strikes || 0 }, blocked: (ch.blockedCommenters || []).map((x) => ({ uid: x.uid, name: x.name })), totals, series: seriesFrom(dsnap.docs, 28), videos, rewards, eligibility: cfg.eligibility }, "private, no-store");
+    return ok(res, { channel: Object.assign(channelCard(ch), { strikes: ch.strikes || 0 }), blocked: (ch.blockedCommenters || []).map((x) => ({ uid: x.uid, name: x.name })), totals, series: seriesFrom(dsnap.docs, 28), videos, rewards, eligibility: cfg.eligibility }, "private, no-store");
   };
 
   get["video-analytics"] = async (req, res, q) => {
