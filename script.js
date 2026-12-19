@@ -3296,6 +3296,41 @@ function setForgotPasswordVisible(show){
     if(el) el.style.display = show ? "" : "none";
 }
 
+// ===== ZYNTRA SAFE AUTH START =====
+// Firebase keeps the signed-in user in IndexedDB. On some phones, installed web apps and private tabs that database is
+// closed, hidden or blocked ("Database is closing/hidden"), which used to make every sign-in fail with a confusing
+// message. When that happens we switch Firebase to session storage (works everywhere; you stay signed in until the
+// app/tab is closed) and ask the user to tap sign-in once more (a fresh tap keeps the sign-in popup allowed).
+function isAuthStorageError(msg){
+    return /closing|hidden|IDBDatabase|IndexedDB|InvalidStateError|QuotaExceeded|SecurityError|operation is insecure|storage (is )?(disabled|unavailable)/i.test(String(msg || ""));
+}
+let safeAuthStorageOn = false;
+function useSafeAuthStorage(){
+    if(safeAuthStorageOn) return Promise.resolve();
+    safeAuthStorageOn = true;
+    try {
+        const P = firebase.auth.Auth.Persistence;
+        const auths = [firebase.app().auth()];
+        if(firebase.apps.some(a => a.name === "secondary")) auths.push(firebase.app("secondary").auth());
+        return Promise.all(auths.map(a => a.setPersistence(P.SESSION).catch(() => a.setPersistence(P.NONE).catch(() => {}))));
+    } catch(e){ return Promise.resolve(); }
+}
+// Start-up health check: if IndexedDB can't be opened, or its connection is already closing, switch before the user taps anything.
+(function probeAuthStorage(){
+    try {
+        if(!window.indexedDB){ useSafeAuthStorage(); return; }
+        const req = indexedDB.open("zyntra-storage-probe");
+        req.onerror = () => { useSafeAuthStorage(); };
+        req.onsuccess = () => {
+            const db = req.result;
+            try { db.transaction(Array.from(db.objectStoreNames).slice(0, 1).length ? db.objectStoreNames[0] : "x"); }
+            catch(e){ if(e && e.name === "InvalidStateError") useSafeAuthStorage(); }   // "x" missing → NotFoundError, which is fine: the connection itself works
+            try { db.close(); indexedDB.deleteDatabase("zyntra-storage-probe"); } catch(e){}
+        };
+    } catch(e){ useSafeAuthStorage(); }
+})();
+// ===== ZYNTRA SAFE AUTH END =====
+
 function firebaseErrorMessage(code, rawMessage){
     switch(code){
         case "auth/user-not-found":
@@ -3324,6 +3359,14 @@ function firebaseErrorMessage(code, rawMessage){
         case "auth/unauthorized-domain":
             return "This domain isn't authorized for sign-in yet. Please contact support.";
         default:
+            if(isAuthStorageError(rawMessage) || isAuthStorageError(code)){
+                if(safeAuthStorageOn){
+                    // already switched and it still can't save the session
+                    return "Sign-in worked but this browser won't let us save your session. Try opening Zyntra in your normal browser (Chrome or Safari) instead of the installed app or a private tab, or clear this site's data in your browser settings.";
+                }
+                useSafeAuthStorage();
+                return "Your browser's storage had a hiccup while signing in. We switched to a safer mode — please tap the sign-in button once more.";
+            }
             return "Something went wrong: " + (rawMessage || code || "unknown error") + ". Please try again.";
     }
 }
