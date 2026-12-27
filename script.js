@@ -11796,3 +11796,83 @@ window.ZyntraMoments = { route, open: () => { openView(); go("/moments"); }, __p
 })();
 
 // ===== ZYNTRA MOMENTS END =====
+
+// ===== ZYNTRA ICONS START =====
+// Replaces emoji in the interface with crisp line icons (same look everywhere, matches the sidebar and Moments).
+// It runs on what is on screen and on everything added later. It deliberately does NOT touch:
+//  * chat messages and AI replies (people's own emoji stay as they wrote them), code blocks, inputs/textareas;
+//  * anything marked data-keep-emoji or .zi-keep.
+// Emoji it doesn't know are left unchanged. API: ZyntraIcons.svg("lock") returns icon markup for use in templates.
+(function(){
+"use strict";
+const ICONS = {"chat": "<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>", "check": "<path d=\"m5 12.5 4.5 4.5L19 7.5\"/>", "x": "<path d=\"M6 6l12 12M18 6 6 18\"/>", "check-circle": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8 12.5 3 3 5-6\"/>", "grid": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>", "clipboard": "<rect x=\"5\" y=\"4\" width=\"14\" height=\"17\" rx=\"2\"/><path d=\"M9 4h6v3H9zM9 12h6M9 16h4\"/>", "gamepad": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"11\" rx=\"5\"/><path d=\"M7 10.5v4M5 12.5h4M16 11h.01M18 14h.01\"/>", "lock": "<rect x=\"4\" y=\"11\" width=\"16\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/>", "folder": "<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>", "trash": "<path d=\"M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5\"/>", "warning": "<path d=\"M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z\"/><path d=\"M12 9v4M12 17h.01\"/>", "download": "<path d=\"M12 4v12m0 0-5-5m5 5 5-5M4 20h16\"/>", "upload": "<path d=\"M12 16V4m0 0-5 5m5-5 5 5M4 20h16\"/>", "thumbup": "<path d=\"M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9H19a2 2 0 0 1 2 2.3l-1.3 7A2 2 0 0 1 17.8 20H7\"/>", "thumbdown": "<path d=\"M17 13V4h3a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1zM17 13l-4 8a2.5 2.5 0 0 1-2.5-2.5V15H5a2 2 0 0 1-2-2.3l1.3-7A2 2 0 0 1 6.2 4H17\"/>", "mail": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"m3 7 9 6 9-6\"/>", "bot": "<rect x=\"4\" y=\"8\" width=\"16\" height=\"12\" rx=\"3\"/><path d=\"M12 8V4M9 14h.01M15 14h.01M2 14h2M20 14h2\"/>", "star": "<path d=\"m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z\"/>", "chart": "<path d=\"M4 20V10M10 20V4M16 20v-7M22 20H2\"/>", "film": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2.5\"/><path d=\"M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4\"/>", "sparkle": "<path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z\"/>", "user": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8\"/>", "link": "<path d=\"M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1\"/>", "bolt": "<path d=\"M13 2 4 14h7l-1 8 9-12h-7z\"/>", "brain": "<path d=\"M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 5 1V4a3 3 0 0 0-2 0zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-5 1V4a3 3 0 0 1 2 0z\"/>", "pencil": "<path d=\"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z\"/>", "flame": "<path d=\"M12 22c4 0 7-3 7-7 0-3-2-5-3-7-1 2-2 3-4 3 0-3-1-6-4-8 0 4-3 6-3 11 0 4 3 8 7 8z\"/>", "github": "<path d=\"M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-1-2.6c3.1-.3 6.4-1.5 6.4-7a5.4 5.4 0 0 0-1.5-3.8 5 5 0 0 0-.1-3.8s-1.2-.4-3.9 1.5a13.4 13.4 0 0 0-7 0C6.2 2.8 5 3.2 5 3.2a5 5 0 0 0-.1 3.8A5.4 5.4 0 0 0 3.4 10.8c0 5.5 3.3 6.7 6.4 7a3.4 3.4 0 0 0-1 2.6V22\"/>", "briefcase": "<rect x=\"2\" y=\"7\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "gift": "<rect x=\"3\" y=\"8\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M8 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4-5a2.5 2.5 0 0 1 0 5\"/>", "shield": "<path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/>", "search": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m21 21-4.3-4.3\"/>", "globe": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18\"/>", "calendar": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>", "phone": "<rect x=\"7\" y=\"2\" width=\"10\" height=\"20\" rx=\"2.5\"/><path d=\"M11 18h2\"/>", "image": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><circle cx=\"8.5\" cy=\"8.5\" r=\"1.5\"/><path d=\"m21 15-5-5L5 21\"/>", "gear": "<path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/>", "bell": "<path d=\"M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/>", "send": "<path d=\"m22 2-11 11M22 2l-7 20-4-9-9-4z\"/>", "mic": "<rect x=\"9\" y=\"2\" width=\"6\" height=\"12\" rx=\"3\"/><path d=\"M5 11a7 7 0 0 0 14 0M12 18v4\"/>", "rocket": "<path d=\"M12 2c3 2 5 6 5 10l-2 3H9l-2-3c0-4 2-8 5-10zM9 15l-2 5 3-1M15 15l2 5-3-1\"/><circle cx=\"12\" cy=\"10\" r=\"1.5\"/>", "satellite": "<circle cx=\"12\" cy=\"12\" r=\"2.5\"/><path d=\"M5 5l3 3M16 16l3 3M3 12h4M17 12h4M12 3v4M12 17v4\"/>", "palette": "<path d=\"M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2-.5-1.2.2-2.5 1.5-2.5H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z\"/><circle cx=\"7.5\" cy=\"11\" r=\".8\"/><circle cx=\"10\" cy=\"7\" r=\".8\"/><circle cx=\"15\" cy=\"7.5\" r=\".8\"/>", "volume": "<path d=\"M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13\"/>", "mute": "<path d=\"M11 5 6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6\"/>", "pin": "<path d=\"M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z\"/>", "refresh": "<path d=\"M21 12a9 9 0 0 1-15.5 6.2M3 12a9 9 0 0 1 15.5-6.2M18 2v4h-4M6 22v-4h4\"/>", "bulb": "<path d=\"M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z\"/>", "file": "<path d=\"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5\"/>", "book": "<path d=\"M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5zM4 19.5A2.5 2.5 0 0 1 6.5 17H20\"/>", "crown": "<path d=\"m3 8 4 4 5-7 5 7 4-4-2 11H5z\"/>", "swords": "<path d=\"M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 6.5 21 18v3h-3L6.5 9.5\"/>", "camera": "<path d=\"M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/>", "moon": "<path d=\"M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/>", "logout": "<path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9\"/>", "dot": "<circle cx=\"12\" cy=\"12\" r=\"5\" fill=\"currentColor\"/>", "expand": "<path d=\"M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3\"/>", "flag": "<path d=\"M4 22V4M4 4h13l-2 4 2 4H4\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>", "award": "<circle cx=\"12\" cy=\"9\" r=\"6\"/><path d=\"m8.5 14-1.5 8 5-3 5 3-1.5-8\"/>", "ban": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m5.6 5.6 12.8 12.8\"/>", "key": "<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"m11 12 9-9M16 7l3 3\"/>", "heart": "<path d=\"M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z\"/>", "lifebuoy": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"m5.6 5.6 3.5 3.5M14.9 14.9l3.5 3.5M18.4 5.6l-3.5 3.5M9.1 14.9l-3.5 3.5\"/>", "menu": "<path d=\"M4 6h16M4 12h16M4 18h16\"/>", "cloud": "<path d=\"M18 10h-1.3A7 7 0 1 0 4 15.5 4.5 4.5 0 0 0 6.5 20H18a5 5 0 0 0 0-10z\"/>", "plug": "<path d=\"M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4\"/>", "card": "<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M2 10h20M6 15h4\"/>", "tag": "<path d=\"M20 12 12 20 3 11V4h7zM7.5 7.5h.01\"/>", "laptop": "<rect x=\"4\" y=\"5\" width=\"16\" height=\"11\" rx=\"2\"/><path d=\"M2 20h20\"/>", "code": "<path d=\"m16 18 6-6-6-6M8 6l-6 6 6 6\"/>", "leaf": "<path d=\"M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10zM2 21c0-3 1.9-5.5 5-7\"/>", "activity": "<path d=\"M22 12h-4l-3 9L9 3l-3 9H2\"/>", "eye": "<path d=\"M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "bug": "<path d=\"M8 2l1.9 1.9M16 2l-1.9 1.9\"/><path d=\"M9 7.1V6a3 3 0 0 1 6 0v1.1\"/><path d=\"M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z\"/><path d=\"M12 20v-9M6.5 13H2M17.5 13H22M6 17l-3 1M18 17l3 1\"/>", "help": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01\"/>", "coin": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v10M9.5 9.5C9.5 8.5 10.5 8 12 8s2.5.7 2.5 1.8-1 1.5-2.5 1.7-2.5.7-2.5 1.8 1 1.7 2.5 1.7 2.5-.5 2.5-1.5\"/>", "dice": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"3\"/><path d=\"M8 8h.01M16 8h.01M8 16h.01M16 16h.01M12 12h.01\"/>", "cube": "<path d=\"M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8\"/>", "wrench": "<path d=\"M14.7 6.3a4 4 0 0 0 5 5L22 13.6a3 3 0 0 1-4.2 4.2L8.4 8.4A3 3 0 0 1 12.6 4.2z\" transform=\"translate(-1 0)\"/>"};
+const MAP = {"💬": "chat", "✓": "check", "✔": "check", "✕": "x", "❌": "x", "✖": "x", "✅": "check-circle", "🧩": "grid", "📋": "clipboard", "🎮": "gamepad", "🕹": "gamepad", "🏎": "gamepad", "♟": "gamepad", "👹": "gamepad", "🦘": "gamepad", "🎲": "dice", "🧊": "cube", "🔒": "lock", "🔐": "lock", "📁": "folder", "🗑": "trash", "⚠": "warning", "⬇": "download", "📥": "download", "⬆": "upload", "📤": "upload", "👍": "thumbup", "👎": "thumbdown", "📧": "mail", "✉": "mail", "🤖": "bot", "⭐": "star", "📊": "chart", "📈": "chart", "🎬": "film", "🎞": "film", "🎥": "film", "✨": "sparkle", "🪄": "sparkle", "✦": "sparkle", "🎉": "sparkle", "💥": "sparkle", "🆕": "sparkle", "👤": "user", "🧑": "user", "🧑‍🎤": "user", "🧑‍💻": "user", "👶": "user", "🙏": "user", "👋": "user", "👥": "users", "🔗": "link", "⛓": "link", "⚡": "bolt", "💪": "bolt", "🧠": "brain", "📝": "pencil", "✏": "pencil", "✎": "pencil", "✍": "pencil", "🔥": "flame", "🐙": "github", "💼": "briefcase", "🧳": "briefcase", "🕐": "clock", "🕓": "clock", "⏱": "clock", "⏳": "clock", "🎁": "gift", "🛡": "shield", "🔎": "search", "🔍": "search", "🌐": "globe", "🌍": "globe", "🗺": "globe", "📅": "calendar", "📱": "phone", "🖼": "image", "⚙": "gear", "🛠": "wrench", "🏗": "wrench", "🔔": "bell", "➤": "send", "🎤": "mic", "🚀": "rocket", "🛰": "satellite", "🎨": "palette", "🔊": "volume", "🔇": "mute", "📌": "pin", "🔄": "refresh", "🌀": "refresh", "💡": "bulb", "📄": "file", "📎": "file", "🗄": "file", "📚": "book", "📖": "book", "📘": "book", "🎓": "book", "👑": "crown", "⚔": "swords", "📷": "camera", "🌙": "moon", "☀": "sun", "🌅": "sun", "🚪": "logout", "🟢": "dot", "🟣": "dot", "⛶": "expand", "🚩": "flag", "⚑": "flag", "🪧": "flag", "🎯": "target", "🏅": "award", "🏆": "award", "🚫": "ban", "⛔": "ban", "🔑": "key", "❤": "heart", "🖤": "heart", "🛟": "lifebuoy", "☰": "menu", "☁": "cloud", "🔌": "plug", "💳": "card", "🆓": "tag", "💻": "laptop", "🐍": "code", "🥗": "leaf", "🏋": "activity", "👁": "eye", "🐞": "bug", "❔": "help", "🪙": "coin"};
+const keys = Object.keys(MAP).sort((a, b) => b.length - a.length);
+const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const RE = new RegExp("(?:" + keys.map(esc).join("|") + ")\uFE0F?", "gu");
+const QUICK = /[\u2190-\u2BFF\u2300-\u23FF\u2600-\u27BF\uD83C-\uD83E]/;
+const SKIP = "script,style,textarea,input,pre,code,svg,iframe,canvas,[contenteditable],.ai-message-content,.user-message,.share-view-messages,.zi-keep,[data-keep-emoji],.nav-icon";
+const ATTRS = ["title", "placeholder", "aria-label", "alt"];
+const ATTR_SKIP = ".ai-message-content,.user-message,.share-view-messages,.zi-keep,[data-keep-emoji]";
+const nameOf = ch => MAP[ch.replace(/\uFE0F/g, "")] || null;
+function svg(name){ return '<svg class="zi" aria-hidden="true" focusable="false"><use href="#zi-' + name + '"/></svg>'; }
+function mountSprite(){
+    if(document.getElementById("zi-sprite")) return;
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("id", "zi-sprite"); s.setAttribute("width", "0"); s.setAttribute("height", "0"); s.setAttribute("aria-hidden", "true"); s.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+    s.innerHTML = "<defs>" + Object.keys(ICONS).map(n => '<symbol id="zi-' + n + '" viewBox="0 0 24 24">' + ICONS[n] + "</symbol>").join("") + "</defs>";
+    (document.body || document.documentElement).insertBefore(s, (document.body || document.documentElement).firstChild);
+}
+function iconEl(name){
+    const e = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    e.setAttribute("class", "zi"); e.setAttribute("aria-hidden", "true"); e.setAttribute("focusable", "false");
+    const u = document.createElementNS("http://www.w3.org/2000/svg", "use"); u.setAttribute("href", "#zi-" + name); e.appendChild(u);
+    return e;
+}
+function inSkipped(el){ return !!(el && el.closest && el.closest(SKIP)); }
+function convertText(node){
+    const text = node.nodeValue; if(!text || !QUICK.test(text)) return;
+    const parent = node.parentElement; if(!parent || inSkipped(parent)) return;
+    RE.lastIndex = 0; if(!RE.test(text)) return; RE.lastIndex = 0;
+    if(parent.tagName === "OPTION" || parent.tagName === "TITLE"){ node.nodeValue = text.replace(RE, "").replace(/^\s+/, ""); return; }
+    const frag = document.createDocumentFragment(); let last = 0, m;
+    while((m = RE.exec(text))){
+        if(m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+        const n = nameOf(m[0]); frag.appendChild(n ? iconEl(n) : document.createTextNode(m[0]));
+        last = m.index + m[0].length;
+    }
+    if(last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    node.replaceWith(frag);
+}
+function cleanAttrs(el){
+    if(!el || !el.getAttribute || (el.closest && el.closest(ATTR_SKIP))) return;
+    for(const a of ATTRS){ const v = el.getAttribute(a); if(v && QUICK.test(v)){ RE.lastIndex = 0; if(RE.test(v)){ RE.lastIndex = 0; el.setAttribute(a, v.replace(RE, "").replace(/\s{2,}/g, " ").trim()); } } }
+}
+function convert(root){
+    if(!root) return;
+    if(root.nodeType === 3){ convertText(root); return; }
+    if(root.nodeType !== 1 && root.nodeType !== 11) return;
+    if(root.nodeType === 1 && inSkipped(root)) return;
+    if(root.nodeType === 1) cleanAttrs(root);
+    const walker = document.createTreeWalker(root, 4 | 1, { acceptNode: n => (n.nodeType === 1 && /^(SCRIPT|STYLE|TEXTAREA|PRE|CODE|SVG|IFRAME|CANVAS)$/i.test(n.tagName)) ? 2 : 1 });
+    const texts = [], els = []; let n;
+    while((n = walker.nextNode())){ if(n.nodeType === 3) texts.push(n); else els.push(n); }
+    els.forEach(cleanAttrs); texts.forEach(convertText);
+}
+let queued = new Set(), scheduled = false;
+function flush(){ scheduled = false; const items = Array.from(queued); queued = new Set(); items.forEach(convert); }
+function queue(node){ queued.add(node); if(!scheduled){ scheduled = true; (window.requestAnimationFrame || setTimeout)(flush); } }
+function start(){
+    mountSprite(); convert(document.body);
+    new MutationObserver(records => {
+        for(const r of records){
+            if(r.type === "characterData") queue(r.target);
+            else if(r.type === "childList") r.addedNodes.forEach(n => queue(n));
+            else if(r.type === "attributes") cleanAttrs(r.target);
+        }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+}
+window.ZyntraIcons = { svg, convert, names: Object.keys(ICONS), map: MAP };
+if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+// ===== ZYNTRA ICONS END =====
