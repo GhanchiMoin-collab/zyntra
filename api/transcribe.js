@@ -8,9 +8,14 @@
 // audio bytes directly (not JSON) — simplest way to get a Blob from
 // MediaRecorder to Groq without extra multipart handling on the client.
 
+import { createLimiter, clientKey } from "./_lib/rateLimit.js";
+
 export const config = { api: { bodyParser: false } };
 
-const MAX_AUDIO_BYTES = 15 * 1024 * 1024; // a single utterance is seconds long, this is generous
+// One spoken sentence is a few hundred KB of compressed audio; 4 MB is already very generous.
+const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
+// Voice sends one clip per sentence; this is far above real use but stops scripted abuse of our Groq quota.
+const limiter = createLimiter({ max: 45, windowMs: 60 * 1000 });
 
 async function readRawBody(req) {
   const chunks = [];
@@ -25,6 +30,11 @@ async function readRawBody(req) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+  const gate = limiter.hit(clientKey(req));
+  if (!gate.ok) { res.setHeader('Retry-After', String(gate.retryAfterSec)); return res.status(429).json({ error: 'Too many voice requests. Please wait a moment.' }); }
+  const ct = String(req.headers['content-type'] || '');
+  if (ct && !/^(audio\/|video\/webm|application\/octet-stream)/i.test(ct)) return res.status(415).json({ error: 'Unsupported audio type.' });
 
   try {
     const buf = await readRawBody(req);
@@ -54,6 +64,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ text: (data?.text || '').trim(), language: (data?.language || '').toString().toLowerCase() });
   } catch (error) {
     console.error('transcribe error:', error);
+    if (String(error && error.message) === 'Audio too large') return res.status(413).json({ error: 'That recording is too long. Try a shorter sentence.' });
     return res.status(500).json({ error: 'Could not transcribe that.' });
   }
 }
