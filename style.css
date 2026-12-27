@@ -11308,3 +11308,9 @@ body.light-mode .pricing-card{background:#fff}
 body.light-mode .pricing-card-highlight{background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#8b6cff,#ff59b0) border-box!important}
 body.light-mode ::-webkit-scrollbar-thumb{background:rgba(20,20,40,.2);background-clip:padding-box}
 /* ===== ZYNTRA PREMIUM END ===== */
+
+/* ===== ZYNTRA ICONS START ===== */
+.zi{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+button .zi,a .zi{margin-right:.05em}
+.zi use{pointer-events:none}
+/* ===== ZYNTRA ICONS END ===== */
