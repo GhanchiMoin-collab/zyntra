@@ -2,6 +2,15 @@ import { google } from "googleapis";
 import { getAdminAuth, getAdminDb, increment } from "./_lib/firebaseAdmin.js";
 import { effectivePlan } from "./_lib/plan.js";
 import { isRetryableFailure, failureReason, userFacingError } from "./_lib/modelErrors.js";
+import { createLimiter } from "./_lib/rateLimit.js";
+
+// Safety net used ONLY when the usage database can't be read (outage, free quota used up). Previously every request was
+// let through with no limit at all in that situation, which would let one client run up the AI bill.
+const fallbackLimiter = createLimiter({ max: 20, windowMs: 10 * 60 * 1000 });
+function fallbackGate(key){
+  const g = fallbackLimiter.hit(String(key));
+  return g.ok ? { allowed: true } : { allowed: false, temporary: true, message: "We're having a temporary problem checking usage, so chat is limited for a few minutes. Please try again shortly." };
+}
 
 // Models tried, in order, when a message contains an image. Groq lists both Qwen
 // models below as vision-capable. If one is unavailable to this Groq account (404 /
@@ -119,8 +128,8 @@ async function checkPlanLimit(uid) {
   } catch (err) {
     // Never let our own tracking failure block someone from chatting —
     // fail open, same philosophy as logUsage()'s error handling below.
-    console.error("Plan limit check failed — allowing the request through:", err.message);
-    return { allowed: true };
+    console.error("Plan limit check failed — using the temporary fallback limit:", err.message);
+    return fallbackGate("uid:" + uid);
   }
 }
 
@@ -151,8 +160,8 @@ async function checkGuestLimit(ip) {
     }
     return { allowed: true, limit, used };
   } catch (err) {
-    console.error("Guest limit check failed — allowing the request through:", err.message);
-    return { allowed: true };
+    console.error("Guest limit check failed — using the temporary fallback limit:", err.message);
+    return fallbackGate("ip:" + ip);
   }
 }
 
@@ -1639,6 +1648,7 @@ export default async function handler(req, res) {
     if (uid) {
       const limitCheck = await checkPlanLimit(uid);
       if (!limitCheck.allowed) {
+        if (limitCheck.temporary) return res.status(429).json({ error: limitCheck.message, code: "temporarily_limited" });
         return res.status(402).json({
           error: limitCheck.message,
           code: "limit_reached",
@@ -1660,6 +1670,7 @@ export default async function handler(req, res) {
       guestIp = getClientIp(req);
       const guestCheck = await checkGuestLimit(guestIp);
       if (!guestCheck.allowed) {
+        if (guestCheck.temporary) return res.status(429).json({ error: guestCheck.message, code: "temporarily_limited" });
         return res.status(402).json({
           error: guestCheck.message,
           code: "guest_limit_reached",
