@@ -9,10 +9,13 @@
 // each converted separately, and the resulting WAV audio is stitched
 // back into one file before being sent to the client.
 
+import { createLimiter, clientKey } from "./_lib/rateLimit.js";
+
 const ORPHEUS_MODEL = "canopylabs/orpheus-v1-english";
 const DEFAULT_VOICE = "autumn";
 const MAX_CHUNK_CHARS = 190; // stay safely under Orpheus's 200-char limit
-const MAX_TOTAL_CHARS = 4000; // don't let one giant reply trigger dozens of requests
+const MAX_TOTAL_CHARS = 1500; // spoken replies are short; this caps one request at ~8 paid TTS calls instead of ~22
+const limiter = createLimiter({ max: 40, windowMs: 60 * 1000 }); // per client, per minute
 
 function chunkTextForOrpheus(text, maxLen = MAX_CHUNK_CHARS) {
     const sentences = text.match(/[^.!?]+[.!?]*(\s+|$)/g) || [text];
@@ -118,6 +121,9 @@ function concatWavBuffers(buffers){
 export default async function handler(req, res) {
     if(req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
+    const gate = limiter.hit(clientKey(req));
+    if(!gate.ok){ res.setHeader("Retry-After", String(gate.retryAfterSec)); return res.status(429).json({ error: "Too many requests. Please wait a moment." }); }
+
     try{
         const { text, voice } = req.body || {};
         if(!text || typeof text !== "string" || !text.trim()){
@@ -126,7 +132,7 @@ export default async function handler(req, res) {
 
         const trimmed = text.trim().slice(0, MAX_TOTAL_CHARS);
         const chunks = chunkTextForOrpheus(trimmed);
-        const voiceId = (typeof voice === "string" && voice) ? voice : DEFAULT_VOICE;
+        const voiceId = (typeof voice === "string" && /^[a-z]{3,20}$/.test(voice)) ? voice : DEFAULT_VOICE;   // letters only; anything odd falls back to the default voice
 
         const buffers = await Promise.all(chunks.map(chunk => fetchOrpheusChunk(chunk, voiceId)));
         const finalBuffer = concatWavBuffers(buffers);
