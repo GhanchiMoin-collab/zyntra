@@ -149,6 +149,7 @@
                 <a href="#" id="discoverBtn">Discover</a>
                 <a href="#" id="contactBtn">Contact</a>
                 <a href="#privacy" id="privacyBtn">Privacy</a>
+                <a href="/terms.html">Terms</a>
             </div>
 
             <div class="sidebar-user" id="sidebarUser">
@@ -529,7 +530,7 @@
                     <h1 style="margin:0;">One AI. <span>Infinite Possibilities.</span></h1>
                 </div>
 
-                <p>Zyntra AI is a personal AI assistant created by Ghanchi Moin, an independent developer passionate about building useful AI-powered tools. It's designed to help with questions, learning, creativity, productivity, and everyday tasks — all in one place, and built to make AI simple, helpful, and accessible for everyone.</p>
+                <p>Zyntra AI is a personal AI assistant created by an independent developer passionate about building useful AI-powered tools. It's designed to help with questions, learning, creativity, productivity, and everyday tasks — all in one place, and built to make AI simple, helpful, and accessible for everyone.</p>
 
                 <div class="about-feature-grid">
                     <div class="about-feature">
@@ -568,7 +569,7 @@
                     <div class="developer-avatar">✦</div>
                     <div>
                         <p class="developer-label">Developed by</p>
-                        <p class="developer-name">Ghanchi Moin</p>
+                        <p class="developer-name">Zyntra AI</p>
                     </div>
                 </div>
             </div>
@@ -586,7 +587,8 @@
                     </div>
                 </div>
 
-                <p class="policy-lead">Zyntra AI ("we", "our", "the app") is an AI assistant and creator platform developed by Ghanchi Moin. This policy explains what information Zyntra AI &mdash; including Zyntra Moments, our video-sharing and creator platform &mdash; collects, how it is used, who it is shared with, and the choices you have. <span style="color:#7a80a5;">Last updated 25 November 2026.</span></p>
+                <p class="policy-lead">Zyntra AI ("we", "our", "the app") is an AI assistant and creator platform developed by an independent developer ("the Zyntra AI developer"). This policy explains what information Zyntra AI &mdash; including Zyntra Moments, our video-sharing and creator platform &mdash; collects, how it is used, who it is shared with, and the choices you have. <span style="color:#7a80a5;">Last updated 25 November 2026.</span></p>
+                <p><b>Your own API key and the desktop app.</b> If you add a Groq key, it is stored encrypted and used only for your requests. If you use desktop screen control, screenshots, window titles and button names are sent through our server to Groq to decide the next step.</p>
 
                 <div class="policy-jumpnav">
                     <a href="#privacy-collect">Information we collect</a>
@@ -795,7 +797,7 @@
                         <span class="policy-icon policy-icon-pink">✉️</span>
                         <h3>Contact</h3>
                     </div>
-                    <p>Questions about this policy, privacy requests, copyright or content takedown requests, and complaints can be sent to Ghanchi Moin, who is responsible for this app, using the Contact form on this site. You can also ask questions in our community Discord server, which is run by Discord and subject to Discord's own terms and privacy policy &mdash; please don't post private information there.</p>
+                    <p>Questions about this policy, privacy requests, copyright or content takedown requests, and complaints can be sent to the Zyntra AI developer, who is responsible for this app, using the Contact form on this site. You can also ask questions in our community Discord server, which is run by Discord and subject to Discord's own terms and privacy policy &mdash; please don't post private information there.</p>
                 </div>
             </div>
         </div>
@@ -1024,7 +1026,6 @@
         <h1>Chat's <span>Taking a Break</span></h1>
         <p>You've used all your free messages. Watch a quick ad to keep chatting right away, or wait for it to reset automatically in:</p>
         <p class="lock-countdown" id="lockCountdown">02:00:00</p>
-        <button id="lockWatchAdBtn" style="width:100%; padding:14px; border:none; border-radius:14px; background:linear-gradient(135deg,#7c5cff,#ff5db5); color:white; font-weight:700; cursor:pointer;">🎬 Watch Ad to Unlock Now</button>
     </div>
 </div>
 
@@ -1080,6 +1081,9 @@
                 <button type="button" class="settings-nav-item" data-settings-section="account">
                     <span class="settings-nav-icon">👤</span> Account
                 </button>
+                <button type="button" class="settings-nav-item" data-settings-section="api">
+                    <span class="settings-nav-icon">🔑</span> API System
+                </button>
                 <button type="button" class="settings-nav-item" data-settings-section="skills">
                     <span class="settings-nav-icon">🧩</span> Skills
                 </button>
@@ -1089,6 +1093,18 @@
             </nav>
 
             <div class="settings-content">
+                <div class="settings-panel" data-settings-panel="api" style="display:none;">
+                    <h2 class="settings-panel-title">API System</h2>
+                    <div class="ak-box">
+                        <p id="akStatus" role="status">Using Zyntra API</p>
+                        <label><input type="checkbox" id="akMine" disabled> Use My API (your own Groq key)</label>
+                        <input type="password" id="akKey" placeholder="Paste your Groq key (gsk_…)" autocomplete="off">
+                        <label><input type="checkbox" id="akAdult"> I am 18 or older and I accept Groq’s services agreement</label>
+                        <button type="button" id="akSave">Save / replace key</button>
+                        <button type="button" id="akRemove">Remove my key</button>
+                        <p>Your key is stored encrypted and never shown again. It covers chat and voice. Scheduled tasks and the desktop app still use Zyntra API.</p>
+                    </div>
+                </div>
                 <div class="settings-panel" data-settings-panel="general" style="display:none;">
                     <h2 class="settings-panel-title">General</h2>
                     <div style="margin-top:20px;">
@@ -1664,5 +1680,8 @@
         });
     }
 </script>
+<link rel="stylesheet" href="/home.css">
+<script src="/home.js" defer></script>
+<script src="/apikey.js" defer></script>
 </body>
 </html>
