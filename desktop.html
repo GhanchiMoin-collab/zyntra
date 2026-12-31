@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zyntra Desktop test</title><style>:root{color-scheme:light dark}body{font:16px/1.6 system-ui,sans-serif;max-width:680px;margin:0 auto;padding:24px}input,button{font:inherit;padding:8px;margin:4px 0}</style><h1>Zyntra Desktop test</h1><p><a href="https://github.com/GhanchiMoin-collab/zyntra/releases/latest/download/ZyntraSetup.exe">Download for Windows</a>, install, open it, then enter its code.</p><input id="c" placeholder="6-digit code"> <button id="p">Pair</button><br><input id="v" placeholder="https://… , search words, or notepad"><br><button data-a="open_url">Open URL</button> <button data-a="search">Search</button> <button data-a="open_app">Open app</button><br><button id="m">🎤 Speak (4 seconds)</button><pre id="o"></pre>
+<script>
+const $=i=>document.getElementById(i);
+function send(m){const w=new WebSocket("ws://127.0.0.1:47615");w.onopen=()=>w.send(JSON.stringify(m));w.onerror=()=>$("o").textContent="Could not reach the companion. Is it running, and did you allow the browser prompt?";
+w.onmessage=e=>{const r=JSON.parse(e.data);if(r.token)try{localStorage.setItem("zd",r.token)}catch(x){}$("o").textContent=r.ok?"Done":r.error;w.close()}}
+// words -> one allowed action: "open notepad", "open youtube.com", "search cute cats"
+function command(text){const t=text.toLowerCase().replace(/[.!?]+$/,"").trim();let m;
+if((m=t.match(/^open (notepad|calculator|paint|explorer)$/)))return["open_app",m[1]];
+if((m=t.match(/^open ([a-z0-9-]+(\.[a-z0-9-]+)+)$/)))return["open_url","https://"+m[1]];
+if((m=t.match(/^(?:search|google)(?: for)? (.+)$/)))return["search",m[1]];return null}
+$("m").onclick=async()=>{try{const s=await navigator.mediaDevices.getUserMedia({audio:true}),r=new MediaRecorder(s),parts=[];
+r.ondataavailable=e=>parts.push(e.data);
+r.onstop=async()=>{s.getTracks().forEach(x=>x.stop());try{const b=new Blob(parts,{type:r.mimeType}),res=await fetch("/api/transcribe",{method:"POST",headers:{"Content-Type":b.type},body:b}),j=await res.json();
+if(!res.ok)throw new Error(j.error);const c=command(j.text);if(!c)return $("o").textContent="I heard: "+j.text+" (try: open notepad, search cats)";
+let t="";try{t=localStorage.getItem("zd")}catch(x){}send({type:"run",token:t,action:c[0],value:c[1]})}catch(x){$("o").textContent="Could not understand that: "+x.message}};
+r.start();$("o").textContent="Listening…";setTimeout(()=>r.stop(),4000)}catch(x){$("o").textContent="Microphone not available"}};
+$("p").onclick=()=>send({type:"pair",code:$("c").value.trim()});
+document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{let t="";try{t=localStorage.getItem("zd")}catch(x){}send({type:"run",token:t,action:b.dataset.a,value:$("v").value.trim()})});
+</script></html>
