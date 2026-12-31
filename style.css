@@ -11443,3 +11443,41 @@ button .zi,a .zi{margin-right:.05em}
 .zp::after{top:55%;left:0;right:auto;background:linear-gradient(140deg,#10b98144,transparent);animation-delay:-3s;opacity:.5}
 @media(prefers-reduced-motion:reduce){.zx-aura,.zx-title,.zx-tile,.zx-cube,.zx-gridfloor,.zp::before,.zp::after{animation:none!important}#zyntraHome{transition:none}}
 /* ===== ZYNTRA CINEMATIC END ===== */
+
+/* ===== ZYNTRA CINEMATIC 2 START ===== */
+.zx-bar{position:sticky;top:0;z-index:20;height:3px;margin-bottom:-3px;transform-origin:0 50%;transform:scaleX(var(--p,0));background:linear-gradient(90deg,#7c5cff,#f472b6,#34d399)}
+#zyntraHome .zx-bar{position:fixed;left:0;right:0;z-index:9}
+.zx-words{overflow:hidden;padding:40px 0;white-space:nowrap;text-align:left}
+.zx-words p{margin:0;font-size:clamp(38px,9vw,84px);font-weight:800;letter-spacing:-.03em;color:#ffffff14;translate:calc(var(--y)*-.35px) 0}
+.zx-words p+p{color:#a78bfa40;translate:calc(var(--y)*.35px - 700px) 0}
+#zyntraHome .zx-stack{padding-bottom:30px}
+.zx-stack article{position:sticky;top:calc(86px + var(--k)*16px);min-height:300px;margin-bottom:28vh;padding:32px 26px;border-radius:32px;text-align:left;overflow:hidden;border:1px solid #ffffff26;background:linear-gradient(150deg,#2a1d5c,#0c0a1c);box-shadow:0 -12px 40px #0008}
+.zx-stack article:nth-child(2){background:linear-gradient(150deg,#5b1d5f,#120a1c)}.zx-stack article:nth-child(3){background:linear-gradient(150deg,#0f4c44,#07121a)}.zx-stack article:nth-child(4){background:linear-gradient(150deg,#1e3a8a,#0a0c1e)}
+.zx-stack small{color:#c4b5fd;font-weight:800;letter-spacing:.2em}.zx-stack h2{margin:12px 0!important}.zx-stack p{color:#d6d0f5;line-height:1.7;max-width:380px}
+.zx-stack i{position:absolute;right:18px;bottom:10px;font-style:normal;font-size:90px;rotate:-12deg;filter:drop-shadow(0 14px 24px #000a)}
+.page-view.zx-page{background:#030817;color:#e9e7ff}
+.zx-page .about-hero,.zx-page .page-view-inner>.tag{display:none}
+.zx-pagehero{position:relative;overflow:hidden;min-height:82vh;margin:10px 0 40px;border-radius:32px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:48px 16px 20px;text-align:center;border:1px solid #ffffff14;background:#060a1f}
+.zx-pagehero h1{font-size:clamp(34px,8vw,64px);line-height:1.08;margin:0 0 12px;color:#fff}.zx-pagehero p{color:#c9c3ea;margin:0}
+.zx-pagehero .zx-cube{margin:auto}
+.zx-down{position:relative;z-index:2;color:#c4b5fd;font-size:13px;letter-spacing:.14em;animation:zx-bob 2s ease-in-out infinite}
+.zx-page .page-view-inner>.zp-in{font-size:17px;line-height:1.8}
+.zx-page .page-view-inner>div.zp-in:not(.about-feature-grid),.zx-page .about-feature{padding:26px 22px;margin:0 0 34px;border-radius:28px;border:1px solid #a78bfa33;background:linear-gradient(155deg,#1b1442e6,#0a0b1cee);box-shadow:0 22px 50px #0007,inset 0 1px 0 #ffffff1a}
+.zx-page .about-feature{position:sticky;top:20px;min-height:200px;background:linear-gradient(155deg,#2a1d5c,#0c0a1c)}
+.zx-page .about-feature-grid{display:block}
+.zx-page .zp-in:not(.zp-on){transform:translateY(60px) scale(.94)}
+.zx-pageend{text-align:center;padding:50px 0 30px}.zx-pageend h2{font-size:clamp(30px,7vw,52px);color:#fff}
+@media(prefers-reduced-motion:reduce){.zx-words p{translate:none!important}.zx-stack article,.zx-page .about-feature{position:static;margin-bottom:20px}.zx-down{animation:none}}
+/* ===== ZYNTRA CINEMATIC 2 END ===== */
+
+/* ===== ZYNTRA CINEMATIC 3 START: upgrade and contact ===== */
+.zh-link{background:none;border:0;color:#cfc8ee;font:inherit;font-size:14px;cursor:pointer;padding:0}
+.zx-full.modal-overlay{padding:0}
+.zx-full .modal-box{width:100%!important;max-width:none!important;height:100%;max-height:none!important;border-radius:0!important;margin:0;overflow-y:auto;overflow-x:hidden;background:#030817!important;color:#e9e7ff;box-sizing:border-box}
+.zx-full .modal-close{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:30}
+.zx-full .modal-box>*:not(.modal-close):not(.zx-bar),.zx-full #pricingPlansView>*{max-width:1000px;margin-left:auto;margin-right:auto}
+.zx-full .pricing-grid{display:block;max-width:560px}
+.zx-full .pricing-card{position:sticky;top:18px;margin-bottom:40px;border-radius:30px;border:1px solid #a78bfa44;background:linear-gradient(155deg,#241a55,#0a0b1c);box-shadow:0 -10px 40px #0007;transition:opacity .55s,transform .55s}
+.zx-full .modal-input-row{padding:22px;border-radius:28px;border:1px solid #a78bfa33;background:linear-gradient(155deg,#1b1442,#0a0b1c);box-sizing:border-box;max-width:560px!important}
+@media(prefers-reduced-motion:reduce){.zx-full .pricing-card{position:static}}
+/* ===== ZYNTRA CINEMATIC 3 END ===== */
