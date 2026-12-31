@@ -1,3 +1,4 @@
+import { groqKey, withUserKey } from "./_lib/groqKey.js";
 // Converts a reply to natural-sounding speech using Groq's Orpheus TTS,
 // so Jarvis sounds like a real voice instead of the robotic browser
 // speechSynthesis API. The frontend falls back to browser TTS
@@ -62,7 +63,7 @@ async function fetchOrpheusChunk(text, voice){
     const groqRes = await fetch("https://api.groq.com/openai/v1/audio/speech", {
         method: "POST",
         headers: {
-            Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+            Authorization: `Bearer ${groqKey()}`,
             "Content-Type": "application/json"
         },
         body: JSON.stringify({
@@ -118,7 +119,7 @@ function concatWavBuffers(buffers){
     return Buffer.concat([header, ...dataParts]);
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
     if(req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
     const gate = limiter.hit(clientKey(req));
@@ -145,3 +146,5 @@ export default async function handler(req, res) {
         return res.status(502).json({ error: "Text-to-speech failed." });
     }
 }
+
+export default withUserKey(handler);
