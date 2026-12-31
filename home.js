@@ -110,6 +110,16 @@
   const nav = name => [...document.querySelectorAll(".sidebar-nav > *")].find(n => n.textContent.includes(name))?.click();
   const ask = text => { $("navChat")?.click(); const box = $("userInput"); if (!box) return; box.value = text; if (text.trim().endsWith(":")) box.focus(); else $("sendMessage")?.click(); };
   const PLACES = [["💬","AI Chat",() => $("navChat")?.click()],["🎨","Image Generator",() => nav("Image Generator")],["💻","Codex",() => nav("Codex")],["🎙️","Zyntra Jarvis",() => nav("Zyntra Jarvis")],["📁","Projects",() => $("navProjects")?.click()],["⏰","Scheduled",() => $("navScheduled")?.click()],["🎬","Moments",() => $("navMoments")?.click()],["✨","New chat",() => $("newChatBtn")?.click()]];
+  // extra tools
+  const toast = text => { let t = $("zToast"); if (!t) { t = document.createElement("div"); t.id = "zToast"; t.setAttribute("role", "status"); document.body.append(t); } t.textContent = text; t.hidden = false; clearTimeout(t.timer); t.timer = setTimeout(() => t.hidden = true, 3500); };
+  const lastReply = () => [...document.querySelectorAll(".ai-message-content")].pop()?.innerText.trim();
+  let timer;
+  PLACES.push(
+    ["📋","Copy last answer", async () => { const t = lastReply(); if (!t) return toast("No answer yet"); try { await navigator.clipboard.writeText(t); toast("Copied"); } catch { toast("Could not copy"); } }],
+    ["🔊","Read last answer (or stop)", () => { if (speechSynthesis.speaking) return speechSynthesis.cancel(); const t = lastReply(); if (!t) return toast("No answer yet"); speechSynthesis.speak(new SpeechSynthesisUtterance(t.slice(0, 1500))); }],
+    ["💾","Save this chat as a file", () => { const all = [...document.querySelectorAll(".user-message, .ai-message-content")]; if (!all.length) return toast("Nothing to save yet"); const text = all.map(n => (n.classList.contains("user-message") ? "You: " : "Zyntra: ") + n.innerText.trim()).join("\n\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = "zyntra-chat.txt"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }],
+    ["⏳","Focus timer: 25 minutes (or stop)", () => { if (timer) { clearInterval(timer); timer = null; orb.removeAttribute("data-time"); return toast("Timer stopped"); } const end = Date.now() + 25 * 60000; const tick = () => { const left = Math.ceil((end - Date.now()) / 1000); if (left <= 0) { clearInterval(timer); timer = null; orb.removeAttribute("data-time"); return toast("Time is up. Take a short break!"); } orb.dataset.time = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); }; timer = setInterval(tick, 1000); tick(); toast("Focus time started"); }]
+  );
   const IDEAS = [["💡","Surprise me","Give me one surprising, useful project idea I could finish this weekend, with the first three steps."],["🎓","Teach me","Teach me this simply, then quiz me with 3 questions: "],["🚀","Plan it","Turn this idea into a short step by step plan: "]];
   const orb = document.createElement("button"); orb.id = "zOrb"; orb.type = "button"; orb.title = "Zyntra Orb (Ctrl+K)"; orb.setAttribute("aria-label", "Open Zyntra Orb");
   const sheet = document.createElement("div"); sheet.id = "zSheet"; sheet.hidden = true; sheet.className = "zi-keep";
@@ -133,3 +143,4 @@
   });
   // soft light that follows the pointer across cards
   document.addEventListener("pointermove", e => { const c = e.target.closest?.(".zh-card,.zx-stack article,.about-feature,.pricing-card,.project-card"); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty("--mx", e.clientX - r.left + "px"); c.style.setProperty("--my", e.clientY - r.top + "px"); }, { passive: true });
+})();
