@@ -1,0 +1,24 @@
+name: Build desktop app
+on:
+  workflow_dispatch:
+  push:
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm test
+      - run: npx electron-builder --win --publish never
+      - run: gh release create "desktop-${{ github.run_number }}" dist/ZyntraSetup.exe --title "Zyntra Desktop ${{ github.run_number }}" --notes "Windows installer"
+        env:
+          GH_TOKEN: ${{ github.token }}
