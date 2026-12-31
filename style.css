@@ -11498,3 +11498,9 @@ button .zi,a .zi{margin-right:.05em}
 .user-message,.ai-message-content{animation:zx-up .35s both}
 @media(prefers-reduced-motion:reduce){#zOrb,#zOrb::after,#zSheet>div,#zl button,.user-message,.ai-message-content{animation:none}}
 /* ===== ZYNTRA ORB + PREMIUM 3 END ===== */
+
+/* ===== ZYNTRA ORB TOOLS START ===== */
+#zOrb[data-time]::before{content:attr(data-time);position:absolute;right:58px;top:14px;padding:3px 9px;border-radius:99px;background:#140c33;color:#e9e7ff;font:700 12px system-ui;border:1px solid #a78bfa66}
+#zToast{position:fixed;left:50%;translate:-50% 0;top:calc(76px + env(safe-area-inset-top));z-index:2000;padding:11px 18px;border-radius:99px;background:linear-gradient(135deg,#7c5cff,#d946ef);color:#fff;font:600 14px system-ui;box-shadow:0 12px 34px #0009;white-space:nowrap}
+#zToast[hidden]{display:none}
+/* ===== ZYNTRA ORB TOOLS END ===== */
