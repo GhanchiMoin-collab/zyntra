@@ -1,3 +1,4 @@
+import { manageKey } from "../_lib/groqKey.js";
 import { getAdminAuth } from "../_lib/firebaseAdmin.js";
 import { PROVIDERS } from "../_lib/oauthProviders.js";
 
@@ -14,6 +15,7 @@ import { PROVIDERS } from "../_lib/oauthProviders.js";
 // one more saved slot.
 
 export default async function handler(req, res) {
+  if (req.body && req.body.groqKey) return manageKey(req, res); // ZYNTRA API SYSTEM
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
