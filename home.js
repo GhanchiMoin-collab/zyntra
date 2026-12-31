@@ -4,7 +4,6 @@
   const first = new URL(performance.getEntriesByType("navigation")[0]?.name || location.href);
   const forced = first.hash === "#home" || location.hash === "#home";
   let entered = false; try { entered = sessionStorage.getItem("zyntraEntered") === "1"; } catch {}
-  if (!forced && (first.pathname !== "/" || entered)) return;
   // x%, y%, size, colour, symbol, delay
   const TILES = [[6,16,92,"d","",0],[82,12,54,"d","",.2],[88,40,70,"g","",.35],[4,60,74,"v","⌘",.5],[18,74,92,"p","🎨",.65],[72,70,98,"v","🎙️",.8],[86,62,66,"g","🎬",.95],[30,88,64,"d","💻",1.1],[62,86,70,"p","💬",1.2]];
   const tiles = TILES.map(([x,y,s,c,i,d]) => `<i class="zx-tile zx-${c}" style="left:${x}%;top:${y}%;--s:${s}px;--d:${d}s">${i}</i>`).join("");
@@ -12,28 +11,31 @@
   const cube = `<div class="zx-cube"><img src="/favicon.png" alt=""></div>`;
   const cards = a => `<div class="zh-grid">${a.map(([i,t,d]) => `<article class="zh-card zh-in"><b>${i}</b><h3>${t}</h3><p>${d}</p></article>`).join("")}</div>`;
   const road = [["Today","Chat, images, Codex, Jarvis, Projects and Moments."],["Next","A desktop companion you can talk to."],["Then","Tools that work together across your projects."],["Beyond","One connected Zyntra ecosystem."]];
+  window.zxArt = { tiles, cube };
   function show(){
     if (document.getElementById("zyntraHome")) return;
     const el = document.createElement("div"); el.id = "zyntraHome";
-    el.innerHTML = `<nav><span><img src="/favicon.png" alt=""> Zyntra AI</span><button class="zh-btn" data-go="app">Continue to AI</button></nav>
+    el.innerHTML = `<div class="zx-bar"></div><nav><span><img src="/favicon.png" alt=""> Zyntra AI</span><button class="zh-btn" data-go="app">Continue to AI</button></nav>
 <header class="zx-hero"><div class="zx-aura"></div>${tiles}<div class="zx-title"><h1>Build with<br>Zyntra AI</h1><p class="zh-lead">Turn an idea into words, pictures and code. Just ask, or just speak.</p><div>${go}</div></div>${cube}</header>
+<div class="zx-words"><p>Ask • Create • Code • Speak • Share • Ask • Create • Code</p><p>Imagine • Build • Explore • Learn • Imagine • Build • Explore</p></div>
+<section class="zx-stack">${[["01","Ask anything","Chat through questions, plans and homework. Check important answers.","💬"],["02","Make something","Turn words into pictures, drafts and working code.","✨"],["03","Just speak","Jarvis listens, answers out loud and opens parts of Zyntra.","🎙️"],["04","Share it","Post videos on Moments and discover other creators.","🎬"]].map(([n,t,d,i],k) => `<article style="--k:${k}"><small>${n}</small><h2>${t}</h2><p>${d}</p><i>${i}</i></article>`).join("")}</section>
 <section class="zx-floor"><div class="zx-gridfloor"></div>${cube}<h2 class="zh-in">One place for your ideas</h2><p class="zh-lead zh-in">Zyntra brings useful AI tools together, so one idea can go from question to creation to sharing.</p></section>
 <section><h2 class="zh-in">The Zyntra ecosystem</h2>${cards([["💬","AI Chat","Ask, learn, write and plan."],["🎨","Image Generator","Turn a description into a picture."],["💻","Codex","Write and fix code."],["🎙️","Jarvis","Talk to Zyntra with your voice."],["📁","Projects and Memory","Keep your work and what matters together."],["🧩","Plugins","Connect services you already use."],["🎬","Zyntra Moments","Share videos, discover creators and join in."],["🔬","For creators","Research, experiment and build."]])}</section>
 <section><h2 class="zh-in">Roadmap</h2><ol class="zx-road zh-in">${road.map(([a,b],i) => `<li style="--i:${i}"><b>${a}</b><p>${b}</p></li>`).join("")}</ol></section>
 <section class="zx-end"><div class="zh-in"><h2>This is just<br>the beginning.</h2><p class="zh-lead">Start making something today.</p><div>${go}</div></div>${cube}</section>
-<footer><a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms.html">Terms</a></footer>`;
-    el.addEventListener("scroll", () => el.style.setProperty("--y", el.scrollTop), { passive: true });
+<footer><a href="/about">About</a><button class="zh-link" data-go="contact">Contact</button><a href="/privacy">Privacy</a><a href="/terms.html">Terms</a></footer>`;
+    el.addEventListener("scroll", () => { el.style.setProperty("--y", el.scrollTop); el.style.setProperty("--p", el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)); }, { passive: true });
     el.addEventListener("click", e => {
       const b = e.target.closest("[data-go]"); if (!b) return;
       try { sessionStorage.setItem("zyntraEntered", "1"); } catch {}
       el.classList.add("zx-leave");
-      setTimeout(() => { el.remove(); if (forced) history.replaceState(null, "", "/chat"); if (b.dataset.go === "signin") document.getElementById("profileSigninBtn")?.click(); }, 450);
+      setTimeout(() => { el.remove(); if (forced) history.replaceState(null, "", "/chat"); if (b.dataset.go === "signin") document.getElementById("profileSigninBtn")?.click(); if (b.dataset.go === "contact") document.getElementById("contactBtn")?.click(); }, 450);
     });
     document.body.appendChild(el);
     const seen = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { x.target.classList.add("zh-on"); seen.unobserve(x.target); } }), { root: el, threshold: .12 });
     el.querySelectorAll(".zh-in").forEach(n => seen.observe(n));
   }
-  show();
+  if (forced || (first.pathname === "/" && !entered)) show();
 })();
 // ===== ZYNTRA API SYSTEM (Settings) =====
 (function(){
@@ -71,5 +73,34 @@
     page.classList.add("zp");
     page.querySelectorAll("h2, h3").forEach(h => { if (h.closest(".about-feature")) return; const a = document.createElement("span"); a.className = "zp-art zi-keep"; a.textContent = pick(h.textContent); a.setAttribute("aria-hidden", "true"); if (getComputedStyle(h.parentElement).display === "flex") { a.classList.add("zp-side"); h.after(a); } else h.before(a); });
     page.querySelectorAll(":scope > *:not(button), .about-feature").forEach(n => { n.classList.add("zp-in"); seen.observe(n); });
+  });
+})();
+// ===== About, Privacy and Contact: same cinematic style as the intro =====
+(function(){
+  const pages = { aboutView: ["One AI.<br>Infinite possibilities.", "Who we are and where Zyntra is going."], privacyView: ["Your privacy,<br>in plain sight.", "What Zyntra collects, why, and your choices."], contactView: ["Say hello.", "Questions, ideas or problems: we want to hear them."] };
+  Object.entries(pages).forEach(([id, [title, line]]) => {
+    const view = document.getElementById(id), page = view?.querySelector(".page-view-inner"); if (!page || !window.zxArt) return;
+    view.classList.add("zx-page");
+    const hero = document.createElement("header"); hero.className = "zx-pagehero zi-keep";
+    hero.innerHTML = `<div class="zx-aura"></div>${window.zxArt.tiles}<div class="zx-title"><h1>${title}</h1><p>${line}</p></div>${window.zxArt.cube}<span class="zx-down">Scroll ↓</span>`;
+    const back = page.querySelector(".page-view-back-btn"); back ? back.after(hero) : page.prepend(hero);
+    const end = document.createElement("div"); end.className = "zx-pageend zi-keep"; end.innerHTML = `${window.zxArt.cube}<h2>This is just<br>the beginning.</h2>`; page.append(end);
+    const bar = document.createElement("div"); bar.className = "zx-bar"; view.prepend(bar);
+    view.addEventListener("scroll", () => { view.style.setProperty("--y", view.scrollTop); view.style.setProperty("--p", view.scrollTop / Math.max(1, view.scrollHeight - view.clientHeight)); }, { passive: true });
+  });
+})();
+// ===== Upgrade plan and Contact popups: full-screen scrolling versions. Buttons and payments are unchanged. =====
+(function(){
+  [["pricingModal", "#pricingPlansView", "Do more<br>with Zyntra.", "Compare the plans and pick what fits."], ["contactModal", ".modal-box", "Say hello.", "Questions, ideas or problems: we want to hear them."]].forEach(([id, where, title, line]) => {
+    const modal = document.getElementById(id), box = modal?.querySelector(".modal-box"), page = where === ".modal-box" ? box : modal?.querySelector(where);
+    if (!page || !window.zxArt) return;
+    modal.classList.add("zx-full");
+    const hero = document.createElement("header"); hero.className = "zx-pagehero zi-keep";
+    hero.innerHTML = `<div class="zx-aura"></div>${window.zxArt.tiles}<div class="zx-title"><h1>${title}</h1><p>${line}</p></div>${window.zxArt.cube}<span class="zx-down">Scroll ↓</span>`;
+    const close = page.querySelector(":scope > .modal-close"); close ? close.after(hero) : page.prepend(hero);
+    const bar = document.createElement("div"); bar.className = "zx-bar"; box.prepend(bar);
+    box.addEventListener("scroll", () => { box.style.setProperty("--y", box.scrollTop); box.style.setProperty("--p", box.scrollTop / Math.max(1, box.scrollHeight - box.clientHeight)); }, { passive: true });
+    const seen = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { x.target.classList.add("zp-on"); seen.unobserve(x.target); } }), { root: box });
+    modal.querySelectorAll(".pricing-card, .modal-input-row").forEach(n => { n.classList.add("zp-in"); seen.observe(n); });
   });
 })();
