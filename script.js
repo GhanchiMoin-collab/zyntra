@@ -1615,6 +1615,15 @@ let currentJarvisAudio = null;
 // a network hiccup, or a language playai-tts doesn't cover well. Either
 // way the call keeps going instead of going silent.
 async function speakText(text, lang, onEnd){
+    // ZYNTRA LONG SPEECH START: /api/speak takes 1500 characters, so speak longer replies in parts
+    if(text.length > 1500){
+        const head = text.slice(0, 1500);
+        const cut = Math.max(head.lastIndexOf(". "), head.lastIndexOf("? "), head.lastIndexOf("! "), head.lastIndexOf("\n"), head.lastIndexOf("\u0964 "));
+        const at = cut > 500 ? cut + 1 : (head.lastIndexOf(" ") + 1 || 1500);
+        speakText(text.slice(0, at), lang, () => speakText(text.slice(at), lang, onEnd));
+        return;
+    }
+    // ZYNTRA LONG SPEECH END
     // Someone who's explicitly picked a voice in Settings gets exactly
     // that voice whenever it speaks the language of the text — never
     // silently swapped for the neural one. (Another language gets a voice
@@ -2422,7 +2431,7 @@ function hideSplashScreen(){
     setTimeout(() => {
         const splash = document.getElementById("splashScreen");
         if(splash) splash.classList.add("hide");
-    }, 900);
+    }, 350);
 }
 
 if(document.readyState === "loading"){
@@ -9819,7 +9828,7 @@ const ROUTE_META = {
     "plugins": { title: "Plugins — Zyntra AI", description: "Turn Zyntra AI's capabilities on or off, and connect apps like Google, GitHub, Slack, and Notion." },
     "projects": { title: "Projects — Zyntra AI", description: "Organize related chats together in Zyntra AI, with shared instructions and easy sharing." },
     "scheduled": { title: "Scheduled Tasks — Zyntra AI", description: "Set up recurring AI tasks in Zyntra AI that run automatically and wait for you." },
-    "about": { title: "About — Zyntra AI", description: "Zyntra AI is a personal AI assistant built by Ghanchi Moin — AI chat, image generation, a voice assistant, coding help, and business tools, all in one place." },
+    "about": { title: "About — Zyntra AI", description: "Zyntra AI is a personal AI assistant — AI chat, image generation, a voice assistant, coding help, and business tools, all in one place." },
     "privacy": { title: "Privacy Policy — Zyntra AI", description: "Zyntra AI's privacy policy — what data we collect, how it's processed, and your choices." },
     "contact": { title: "Contact — Zyntra AI", description: "Get in touch with the Zyntra AI team — questions, feedback, or bug reports welcome." },
     "plans": { title: "Plans & Pricing — Zyntra AI", description: "Compare Zyntra AI plans and upgrade for a higher monthly message limit." },
@@ -11811,7 +11820,11 @@ const keys = Object.keys(MAP).sort((a, b) => b.length - a.length);
 const esc = k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const RE = new RegExp("(?:" + keys.map(esc).join("|") + ")\uFE0F?", "gu");
 const QUICK = /[\u2190-\u2BFF\u2300-\u23FF\u2600-\u27BF\uD83C-\uD83E]/;
-const SKIP = "script,style,textarea,input,pre,code,svg,iframe,canvas,[contenteditable],.ai-message-content,.user-message,.share-view-messages,.zi-keep,[data-keep-emoji],.nav-icon";
+const SKIP = "script,style,textarea,input,pre,code,svg,iframe,canvas,[contenteditable],.ai-message-content,.user-message,.share-view-messages,.zi-keep,[data-keep-emoji],.nav-icon,"
+    // names and titles people typed themselves
+    + ".shr-title,.search-chats-row-title,.project-card-name,#projectDetailName,#projectDetailColorTag,.scheduled-task-title,.scheduled-task-desc";
+// "<type emoji> <user title>": only the leading type emoji becomes an icon
+const LEAD_ONLY = ".history-row-title";
 const ATTRS = ["title", "placeholder", "aria-label", "alt"];
 const ATTR_SKIP = ".ai-message-content,.user-message,.share-view-messages,.zi-keep,[data-keep-emoji]";
 const nameOf = ch => MAP[ch.replace(/\uFE0F/g, "")] || null;
@@ -11823,10 +11836,12 @@ function mountSprite(){
     s.innerHTML = "<defs>" + Object.keys(ICONS).map(n => '<symbol id="zi-' + n + '" viewBox="0 0 24 24">' + ICONS[n] + "</symbol>").join("") + "</defs>";
     (document.body || document.documentElement).insertBefore(s, (document.body || document.documentElement).firstChild);
 }
-function iconEl(name){
+function iconEl(name, ch){
     const e = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     e.setAttribute("class", "zi"); e.setAttribute("aria-hidden", "true"); e.setAttribute("focusable", "false");
     const u = document.createElementNS("http://www.w3.org/2000/svg", "use"); u.setAttribute("href", "#zi-" + name); e.appendChild(u);
+    // Keep the original emoji in an unrendered <desc>, so code that saves textContent and restores it gets the icon back.
+    if(ch){ const d = document.createElementNS("http://www.w3.org/2000/svg", "desc"); d.textContent = ch; e.appendChild(d); }
     return e;
 }
 function inSkipped(el){ return !!(el && el.closest && el.closest(SKIP)); }
@@ -11836,9 +11851,11 @@ function convertText(node){
     RE.lastIndex = 0; if(!RE.test(text)) return; RE.lastIndex = 0;
     if(parent.tagName === "OPTION" || parent.tagName === "TITLE"){ node.nodeValue = text.replace(RE, "").replace(/^\s+/, ""); return; }
     const frag = document.createDocumentFragment(); let last = 0, m;
+    const leadOnly = parent.matches(LEAD_ONLY);
     while((m = RE.exec(text))){
+        if(leadOnly && m.index > 0) break;
         if(m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
-        const n = nameOf(m[0]); frag.appendChild(n ? iconEl(n) : document.createTextNode(m[0]));
+        const n = nameOf(m[0]); frag.appendChild(n ? iconEl(n, m[0]) : document.createTextNode(m[0]));
         last = m.index + m[0].length;
     }
     if(last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
