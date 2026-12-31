@@ -1,3 +1,4 @@
+import { groqKey, withUserKey } from "./_lib/groqKey.js";
 // Transcribes a short recorded audio clip using Groq's Whisper — used by
 // the Jarvis live voice call to turn each utterance into text. Replaces
 // the old browser-native SpeechRecognition, which only ever worked
@@ -28,7 +29,7 @@ async function readRawBody(req) {
   return Buffer.concat(chunks);
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const gate = limiter.hit(clientKey(req));
@@ -51,7 +52,7 @@ export default async function handler(req, res) {
 
     const groqRes = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+      headers: { Authorization: `Bearer ${groqKey()}` },
       body: form
     });
 
@@ -68,3 +69,5 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Could not transcribe that.' });
   }
 }
+
+export default withUserKey(handler);
