@@ -1,3 +1,5 @@
+import { groqKey, withUserKey } from "./_lib/groqKey.js";
+import handleScreen from "./_lib/screen.js";
 import { google } from "googleapis";
 import { getAdminAuth, getAdminDb, increment } from "./_lib/firebaseAdmin.js";
 import { effectivePlan } from "./_lib/plan.js";
@@ -1565,7 +1567,8 @@ function extractMemoryWrites(messages) {
   return facts;
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
+    if (req.body && req.body.screen) return handleScreen(req, res); // ZYNTRA SCREEN CONTROL
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -1818,7 +1821,7 @@ export default async function handler(req, res) {
       {
         role: "system",
         content: `
-You are Zyntra AI, a premium AI assistant.
+You are Zyntra AI, a premium AI assistant. Answer the actual question first, then add only what helps. Match the length to the question. Reply in the user's language and style, using simple words when they do. If you are not sure or the information may be out of date, say so instead of guessing. Before giving code or calculations, check them. When a request is clear, do it without asking more questions. Keep formatting readable on a phone: short paragraphs, and tables only when small.
 Write exactly like ChatGPT.
 Rules:
 - Answer naturally and professionally.
@@ -1968,7 +1971,7 @@ Rules:
         response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+            'Authorization': `Bearer ${groqKey()}`,
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({ model, ...body }),
@@ -2023,7 +2026,7 @@ Rules:
         response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+            'Authorization': `Bearer ${groqKey()}`,
             'Content-Type': 'application/json'
           },
           // stream_options.include_usage makes Groq send one extra final
@@ -2419,7 +2422,7 @@ async function callGroqLite(messages) {
       response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
+          'Authorization': `Bearer ${groqKey()}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
@@ -2506,3 +2509,5 @@ function trimMessages(messages, maxTurns = 16) {
 
   return [...leadingSystem, ...trimmedConversation];
 }
+
+export default withUserKey(handler);
