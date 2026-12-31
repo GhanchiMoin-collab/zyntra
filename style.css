@@ -11481,29 +11481,12 @@ button .zi,a .zi{margin-right:.05em}
 .zx-full .modal-input-row{padding:22px;border-radius:28px;border:1px solid #a78bfa33;background:linear-gradient(155deg,#1b1442,#0a0b1c);box-sizing:border-box;max-width:560px!important}
 @media(prefers-reduced-motion:reduce){.zx-full .pricing-card{position:static}}
 /* ===== ZYNTRA CINEMATIC 3 END ===== */
-/* ===== ZYNTRA ORB + PREMIUM 3 START ===== */
-#zOrb{position:fixed;right:14px;bottom:calc(172px + env(safe-area-inset-bottom));z-index:60;width:50px;height:50px;border-radius:50%;border:1px solid #ffffff55;cursor:pointer;background:radial-gradient(circle at 32% 28%,#fff,#a78bfa 22%,#6d28d9 55%,#190b3f);box-shadow:0 0 24px #7c5cffaa,0 10px 26px #0008;animation:zo 4s ease-in-out infinite}
-#zOrb::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(#7c5cff,#f472b6,#34d399,#7c5cff);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 2px),#000 0);mask:radial-gradient(farthest-side,#0000 calc(100% - 2px),#000 0);animation:zo-spin 5s linear infinite}
-@keyframes zo{50%{translate:0 -6px}}
-@keyframes zo-spin{to{rotate:360deg}}
-#zSheet{position:fixed;inset:0;z-index:850;display:flex;align-items:flex-start;justify-content:center;padding:10vh 14px;background:#03081799;backdrop-filter:blur(14px)}
-#zSheet[hidden]{display:none}
-#zSheet>div{width:min(520px,100%);max-height:76vh;overflow:auto;padding:12px;border-radius:28px;background:linear-gradient(160deg,#1d1548f5,#090a1cf5);border:1px solid #a78bfa55;box-shadow:0 30px 90px #000b,0 0 70px #7c5cff44;animation:zx-up .3s both}
-#zq{width:100%;box-sizing:border-box;padding:15px 18px;font-size:16px;border-radius:18px;border:1px solid #ffffff22;background:#ffffff0d;color:#fff;outline:none}
-#zq:focus{border-color:#a78bfa}
-#zl button{display:block;width:100%;text-align:left;margin-top:6px;padding:13px 16px;font:inherit;color:#e9e7ff;background:#ffffff08;border:0;border-radius:15px;cursor:pointer;animation:zx-up .3s calc(var(--i)*30ms) both}
-#zl button:hover,#zl button:focus-visible{background:linear-gradient(90deg,#7c5cff66,#ec489933)}
 .zh-card,.zx-stack article,.about-feature,.pricing-card,.project-card{background-image:radial-gradient(220px circle at var(--mx,-300px) var(--my,-300px),#a78bfa33,transparent 70%)}
 #chatForm:focus-within,.chat-input-inner:focus-within{box-shadow:0 0 0 1px #a78bfa,0 0 38px #7c5cff55;transition:box-shadow .3s}
 .user-message,.ai-message-content{animation:zx-up .35s both}
-@media(prefers-reduced-motion:reduce){#zOrb,#zOrb::after,#zSheet>div,#zl button,.user-message,.ai-message-content{animation:none}}
-/* ===== ZYNTRA ORB + PREMIUM 3 END ===== */
 
-/* ===== ZYNTRA ORB TOOLS START ===== */
-#zOrb[data-time]::before{content:attr(data-time);position:absolute;right:58px;top:14px;padding:3px 9px;border-radius:99px;background:#140c33;color:#e9e7ff;font:700 12px system-ui;border:1px solid #a78bfa66}
-#zToast{position:fixed;left:50%;translate:-50% 0;top:calc(76px + env(safe-area-inset-top));z-index:2000;padding:11px 18px;border-radius:99px;background:linear-gradient(135deg,#7c5cff,#d946ef);color:#fff;font:600 14px system-ui;box-shadow:0 12px 34px #0009;white-space:nowrap}
-#zToast[hidden]{display:none}
-/* ===== ZYNTRA ORB TOOLS END ===== */
+
+
 
 /* ===== ZYNTRA SCROLL 2 START ===== */
 #zyntraHome section.zx-t{max-width:none;padding:0;--t:0}
@@ -11550,11 +11533,15 @@ button .zi,a .zi{margin-right:.05em}
   .zx-full .modal-box{padding-left:14px;padding-right:14px}
   .zh-btn,#zl button{min-height:44px}
   input,textarea,select{font-size:16px!important}
-  #zOrb{width:44px;height:44px;right:10px}
 }
-@media(max-height:500px){#zOrb{display:none}.zx-t>div{position:static;height:auto}.zx-zoom,.zx-side{height:auto!important}.zx-side ul{translate:none;width:auto;overflow-x:auto;max-width:100%}}
 @media(prefers-reduced-motion:reduce){.page-view *{animation-timeline:auto!important}}
 /* ===== ZYNTRA PHONE + SCROLL ALL PAGES END ===== */
 @media(max-width:600px){#projectsView,#projectsView .page-view-inner{overflow-x:hidden;min-width:0}#projectsView .page-view-inner>*{max-width:100%;min-width:0;box-sizing:border-box}#projectsView [class*="tabs"]{flex-wrap:wrap}}
-body:has(.page-view.active) #zOrb{bottom:calc(18px + env(safe-area-inset-bottom));opacity:.85}
 /* ===== ZYNTRA PHONE + SCROLL ALL PAGES END (small screens) ===== */
+
+/* ===== ZYNTRA TOOL PAGE HEROES START ===== */
+.zx-tool .zx-pagehero{min-height:56vh;margin-bottom:24px}
+.zx-tool .zx-pagehero .zx-cube{width:110px;height:110px}
+.zx-tool .zx-pagehero .zx-cube img{width:54px;height:54px}
+/* ===== ZYNTRA TOOL PAGE HEROES END ===== */
+@media(max-height:500px){.zx-t>div{position:static;height:auto}.zx-zoom,.zx-side{height:auto!important}.zx-side ul{translate:none;width:auto;overflow-x:auto;max-width:100%}}
