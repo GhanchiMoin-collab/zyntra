@@ -1,1 +1,40 @@
-
+{
+  "name": "zyntra-desktop",
+  "version": "0.3.0",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ws": "8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "description": "Zyntra desktop companion",
+  "author": "Zyntra AI",
+  "build": {
+    "appId": "ai.zyntra.desktop",
+    "productName": "Zyntra",
+    "files": [
+      "main.js",
+      "core.js",
+      "icon.png",
+      "agent.js",
+      "input.js",
+      "panel.html",
+      "preload.js",
+      "elements.js"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "artifactName": "ZyntraSetup.${ext}"
+    }
+  }
+}
