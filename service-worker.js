@@ -1,4 +1,4 @@
-const CACHE_NAME = "zyntra-ai-v9";
+const CACHE_NAME = "zyntra-ai-v10";
 const APP_SHELL = [
     "/",
     "/index.html",
