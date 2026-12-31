@@ -104,3 +104,32 @@
     modal.querySelectorAll(".pricing-card, .modal-input-row").forEach(n => { n.classList.add("zp-in"); seen.observe(n); });
   });
 })();
+// ===== ZYNTRA ORB: jump anywhere or start an idea (button, or Ctrl/Cmd + K) =====
+(function(){
+  const $ = id => document.getElementById(id);
+  const nav = name => [...document.querySelectorAll(".sidebar-nav > *")].find(n => n.textContent.includes(name))?.click();
+  const ask = text => { $("navChat")?.click(); const box = $("userInput"); if (!box) return; box.value = text; if (text.trim().endsWith(":")) box.focus(); else $("sendMessage")?.click(); };
+  const PLACES = [["💬","AI Chat",() => $("navChat")?.click()],["🎨","Image Generator",() => nav("Image Generator")],["💻","Codex",() => nav("Codex")],["🎙️","Zyntra Jarvis",() => nav("Zyntra Jarvis")],["📁","Projects",() => $("navProjects")?.click()],["⏰","Scheduled",() => $("navScheduled")?.click()],["🎬","Moments",() => $("navMoments")?.click()],["✨","New chat",() => $("newChatBtn")?.click()]];
+  const IDEAS = [["💡","Surprise me","Give me one surprising, useful project idea I could finish this weekend, with the first three steps."],["🎓","Teach me","Teach me this simply, then quiz me with 3 questions: "],["🚀","Plan it","Turn this idea into a short step by step plan: "]];
+  const orb = document.createElement("button"); orb.id = "zOrb"; orb.type = "button"; orb.title = "Zyntra Orb (Ctrl+K)"; orb.setAttribute("aria-label", "Open Zyntra Orb");
+  const sheet = document.createElement("div"); sheet.id = "zSheet"; sheet.hidden = true; sheet.className = "zi-keep";
+  sheet.innerHTML = `<div role="dialog" aria-label="Zyntra Orb"><input id="zq" placeholder="Type an idea or a place…" autocomplete="off"><div id="zl"></div></div>`;
+  document.body.append(orb, sheet);
+  const q = sheet.querySelector("#zq"), list = sheet.querySelector("#zl");
+  let items = [];
+  function draw(){
+    const t = q.value.trim().toLowerCase();
+    items = [...PLACES.filter(p => p[1].toLowerCase().includes(t)), ...(t ? [["➤", "Ask Zyntra: " + q.value.trim(), () => ask(q.value.trim())]] : IDEAS.map(([i,n,p]) => [i, n, () => ask(p)]))];
+    list.replaceChildren(...items.map(([i,n,run], k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = i + "  " + n; b.style.setProperty("--i", k); b.onclick = () => { close(); run(); }; return b; }));
+  }
+  const open = () => { sheet.hidden = false; q.value = ""; draw(); q.focus(); };
+  const close = () => { sheet.hidden = true; };
+  orb.onclick = open; q.oninput = draw;
+  sheet.onclick = e => { if (e.target === sheet) close(); };
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); sheet.hidden ? open() : close(); }
+    else if (e.key === "Escape") close();
+    else if (e.key === "Enter" && !sheet.hidden && e.target === q) { e.preventDefault(); const first = items[0]; close(); first?.[2](); }
+  });
+  // soft light that follows the pointer across cards
+  document.addEventListener("pointermove", e => { const c = e.target.closest?.(".zh-card,.zx-stack article,.about-feature,.pricing-card,.project-card"); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty("--mx", e.clientX - r.left + "px"); c.style.setProperty("--my", e.clientY - r.top + "px"); }, { passive: true });
