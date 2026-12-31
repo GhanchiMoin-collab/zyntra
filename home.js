@@ -81,13 +81,14 @@
 // ===== About, Privacy and Contact: same cinematic style as the intro =====
 (function(){
   const pages = { aboutView: ["One AI.<br>Infinite possibilities.", "Who we are and where Zyntra is going."], privacyView: ["Your privacy,<br>in plain sight.", "What Zyntra collects, why, and your choices."], contactView: ["Say hello.", "Questions, ideas or problems: we want to hear them."] };
+  Object.assign(pages, { projectsView: ["Your projects.", "Keep chats and work together."], pluginsView: ["Connect<br>your apps.", "Let Zyntra help inside the services you use."], scheduledView: ["Set it.<br>Forget it.", "Zyntra runs your tasks for you."], discoverView: ["Discover.", "Apps and games made with Zyntra."] });
   Object.entries(pages).forEach(([id, [title, line]]) => {
-    const view = document.getElementById(id), page = view?.querySelector(".page-view-inner"); if (!page || !window.zxArt) return;
-    view.classList.add("zx-page");
+    const view = document.getElementById(id), page = view?.querySelector(".page-view-inner") || view; if (!page || !window.zxArt) return;
+    view.classList.add("zx-page"); if (!/about|privacy/.test(id)) view.classList.add("zx-tool");
     const hero = document.createElement("header"); hero.className = "zx-pagehero zi-keep";
     hero.innerHTML = `<div class="zx-aura"></div>${window.zxArt.tiles}<div class="zx-title"><h1>${title}</h1><p>${line}</p></div>${window.zxArt.cube}<span class="zx-down">Scroll ↓</span>`;
     const back = page.querySelector(".page-view-back-btn"); back ? back.after(hero) : page.prepend(hero);
-    const end = document.createElement("div"); end.className = "zx-pageend zi-keep"; end.innerHTML = `${window.zxArt.cube}<h2>This is just<br>the beginning.</h2>`; page.append(end);
+    const end = document.createElement("div"); end.className = "zx-pageend zi-keep"; end.innerHTML = `${window.zxArt.cube}<h2>This is just<br>the beginning.</h2>`; if (!view.classList.contains("zx-tool")) page.append(end);
     const bar = document.createElement("div"); bar.className = "zx-bar"; view.prepend(bar);
     view.addEventListener("scroll", () => { view.style.setProperty("--y", view.scrollTop); view.style.setProperty("--p", view.scrollTop / Math.max(1, view.scrollHeight - view.clientHeight)); }, { passive: true });
   });
@@ -107,43 +108,8 @@
     modal.querySelectorAll(".pricing-card, .modal-input-row").forEach(n => { n.classList.add("zp-in"); seen.observe(n); });
   });
 })();
-// ===== ZYNTRA ORB: jump anywhere or start an idea (button, or Ctrl/Cmd + K) =====
+// ===== Soft light on cards =====
 (function(){
-  const $ = id => document.getElementById(id);
-  const nav = name => [...document.querySelectorAll(".sidebar-nav > *")].find(n => n.textContent.includes(name))?.click();
-  const ask = text => { $("navChat")?.click(); const box = $("userInput"); if (!box) return; box.value = text; if (text.trim().endsWith(":")) box.focus(); else $("sendMessage")?.click(); };
-  const PLACES = [["💬","AI Chat",() => $("navChat")?.click()],["🎨","Image Generator",() => nav("Image Generator")],["💻","Codex",() => nav("Codex")],["🎙️","Zyntra Jarvis",() => nav("Zyntra Jarvis")],["📁","Projects",() => $("navProjects")?.click()],["⏰","Scheduled",() => $("navScheduled")?.click()],["🎬","Moments",() => $("navMoments")?.click()],["✨","New chat",() => $("newChatBtn")?.click()]];
-  // extra tools
-  const toast = text => { let t = $("zToast"); if (!t) { t = document.createElement("div"); t.id = "zToast"; t.setAttribute("role", "status"); document.body.append(t); } t.textContent = text; t.hidden = false; clearTimeout(t.timer); t.timer = setTimeout(() => t.hidden = true, 3500); };
-  const lastReply = () => [...document.querySelectorAll(".ai-message-content")].pop()?.innerText.trim();
-  let timer;
-  PLACES.push(
-    ["📋","Copy last answer", async () => { const t = lastReply(); if (!t) return toast("No answer yet"); try { await navigator.clipboard.writeText(t); toast("Copied"); } catch { toast("Could not copy"); } }],
-    ["🔊","Read last answer (or stop)", () => { if (speechSynthesis.speaking) return speechSynthesis.cancel(); const t = lastReply(); if (!t) return toast("No answer yet"); speechSynthesis.speak(new SpeechSynthesisUtterance(t.slice(0, 1500))); }],
-    ["💾","Save this chat as a file", () => { const all = [...document.querySelectorAll(".user-message, .ai-message-content")]; if (!all.length) return toast("Nothing to save yet"); const text = all.map(n => (n.classList.contains("user-message") ? "You: " : "Zyntra: ") + n.innerText.trim()).join("\n\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = "zyntra-chat.txt"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }],
-    ["⏳","Focus timer: 25 minutes (or stop)", () => { if (timer) { clearInterval(timer); timer = null; orb.removeAttribute("data-time"); return toast("Timer stopped"); } const end = Date.now() + 25 * 60000; const tick = () => { const left = Math.ceil((end - Date.now()) / 1000); if (left <= 0) { clearInterval(timer); timer = null; orb.removeAttribute("data-time"); return toast("Time is up. Take a short break!"); } orb.dataset.time = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); }; timer = setInterval(tick, 1000); tick(); toast("Focus time started"); }]
-  );
-  const IDEAS = [["💡","Surprise me","Give me one surprising, useful project idea I could finish this weekend, with the first three steps."],["🎓","Teach me","Teach me this simply, then quiz me with 3 questions: "],["🚀","Plan it","Turn this idea into a short step by step plan: "]];
-  const orb = document.createElement("button"); orb.id = "zOrb"; orb.type = "button"; orb.title = "Zyntra Orb (Ctrl+K)"; orb.setAttribute("aria-label", "Open Zyntra Orb");
-  const sheet = document.createElement("div"); sheet.id = "zSheet"; sheet.hidden = true; sheet.className = "zi-keep";
-  sheet.innerHTML = `<div role="dialog" aria-label="Zyntra Orb"><input id="zq" placeholder="Type an idea or a place…" autocomplete="off"><div id="zl"></div></div>`;
-  document.body.append(orb, sheet);
-  const q = sheet.querySelector("#zq"), list = sheet.querySelector("#zl");
-  let items = [];
-  function draw(){
-    const t = q.value.trim().toLowerCase();
-    items = [...PLACES.filter(p => p[1].toLowerCase().includes(t)), ...(t ? [["➤", "Ask Zyntra: " + q.value.trim(), () => ask(q.value.trim())]] : IDEAS.map(([i,n,p]) => [i, n, () => ask(p)]))];
-    list.replaceChildren(...items.map(([i,n,run], k) => { const b = document.createElement("button"); b.type = "button"; b.textContent = i + "  " + n; b.style.setProperty("--i", k); b.onclick = () => { close(); run(); }; return b; }));
-  }
-  const open = () => { sheet.hidden = false; q.value = ""; draw(); q.focus(); };
-  const close = () => { sheet.hidden = true; };
-  orb.onclick = open; q.oninput = draw;
-  sheet.onclick = e => { if (e.target === sheet) close(); };
-  document.addEventListener("keydown", e => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); sheet.hidden ? open() : close(); }
-    else if (e.key === "Escape") close();
-    else if (e.key === "Enter" && !sheet.hidden && e.target === q) { e.preventDefault(); const first = items[0]; close(); first?.[2](); }
-  });
   // soft light that follows the pointer across cards
   document.addEventListener("pointermove", e => { const c = e.target.closest?.(".zh-card,.zx-stack article,.about-feature,.pricing-card,.project-card"); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty("--mx", e.clientX - r.left + "px"); c.style.setProperty("--my", e.clientY - r.top + "px"); }, { passive: true });
 })();
