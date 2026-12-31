@@ -11481,3 +11481,20 @@ button .zi,a .zi{margin-right:.05em}
 .zx-full .modal-input-row{padding:22px;border-radius:28px;border:1px solid #a78bfa33;background:linear-gradient(155deg,#1b1442,#0a0b1c);box-sizing:border-box;max-width:560px!important}
 @media(prefers-reduced-motion:reduce){.zx-full .pricing-card{position:static}}
 /* ===== ZYNTRA CINEMATIC 3 END ===== */
+/* ===== ZYNTRA ORB + PREMIUM 3 START ===== */
+#zOrb{position:fixed;right:14px;bottom:calc(172px + env(safe-area-inset-bottom));z-index:60;width:50px;height:50px;border-radius:50%;border:1px solid #ffffff55;cursor:pointer;background:radial-gradient(circle at 32% 28%,#fff,#a78bfa 22%,#6d28d9 55%,#190b3f);box-shadow:0 0 24px #7c5cffaa,0 10px 26px #0008;animation:zo 4s ease-in-out infinite}
+#zOrb::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(#7c5cff,#f472b6,#34d399,#7c5cff);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 2px),#000 0);mask:radial-gradient(farthest-side,#0000 calc(100% - 2px),#000 0);animation:zo-spin 5s linear infinite}
+@keyframes zo{50%{translate:0 -6px}}
+@keyframes zo-spin{to{rotate:360deg}}
+#zSheet{position:fixed;inset:0;z-index:850;display:flex;align-items:flex-start;justify-content:center;padding:10vh 14px;background:#03081799;backdrop-filter:blur(14px)}
+#zSheet[hidden]{display:none}
+#zSheet>div{width:min(520px,100%);max-height:76vh;overflow:auto;padding:12px;border-radius:28px;background:linear-gradient(160deg,#1d1548f5,#090a1cf5);border:1px solid #a78bfa55;box-shadow:0 30px 90px #000b,0 0 70px #7c5cff44;animation:zx-up .3s both}
+#zq{width:100%;box-sizing:border-box;padding:15px 18px;font-size:16px;border-radius:18px;border:1px solid #ffffff22;background:#ffffff0d;color:#fff;outline:none}
+#zq:focus{border-color:#a78bfa}
+#zl button{display:block;width:100%;text-align:left;margin-top:6px;padding:13px 16px;font:inherit;color:#e9e7ff;background:#ffffff08;border:0;border-radius:15px;cursor:pointer;animation:zx-up .3s calc(var(--i)*30ms) both}
+#zl button:hover,#zl button:focus-visible{background:linear-gradient(90deg,#7c5cff66,#ec489933)}
+.zh-card,.zx-stack article,.about-feature,.pricing-card,.project-card{background-image:radial-gradient(220px circle at var(--mx,-300px) var(--my,-300px),#a78bfa33,transparent 70%)}
+#chatForm:focus-within,.chat-input-inner:focus-within{box-shadow:0 0 0 1px #a78bfa,0 0 38px #7c5cff55;transition:box-shadow .3s}
+.user-message,.ai-message-content{animation:zx-up .35s both}
+@media(prefers-reduced-motion:reduce){#zOrb,#zOrb::after,#zSheet>div,#zl button,.user-message,.ai-message-content{animation:none}}
+/* ===== ZYNTRA ORB + PREMIUM 3 END ===== */
