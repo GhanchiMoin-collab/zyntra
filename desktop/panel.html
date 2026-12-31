@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Zyntra</title>
+<style>:root{color-scheme:dark}body{font:14px system-ui;margin:14px;background:#14121f;color:#eee}input{width:100%;box-sizing:border-box;padding:9px;font:inherit}button{font:inherit;padding:7px 10px;margin:8px 4px 0 0;cursor:pointer}</style>
+<input id="t" placeholder="What should I do on your screen?">
+<button id="go">Do it</button><button id="show">Show me</button><button id="mic">🎤 Speak</button><button id="again">Again</button><button id="stop">Stop</button>
+<p id="o">Ctrl+Alt+Z opens this. Ctrl+Alt+S stops. Screenshots are sent to the AI, so hide private things first.</p>
+<script>
+const $ = i => document.getElementById(i); let last = "", rec;
+const run = (guide, text) => { const v = (text || $("t").value).trim(); if (!v) return; last = v; $("t").value = v; zyntra.run(v, guide); };
+$("go").onclick = () => run(false); $("show").onclick = () => run(true); $("again").onclick = () => run(false, last);
+$("t").onkeydown = e => { if (e.key === "Enter") run(false); };
+$("stop").onclick = () => { speechSynthesis.cancel(); zyntra.stop(); };
+$("mic").onclick = async () => {
+  if (rec && rec.state === "recording") return rec.stop();
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: true }), parts = []; rec = new MediaRecorder(s);
+    rec.ondataavailable = e => parts.push(e.data);
+    rec.onstop = async () => { s.getTracks().forEach(x => x.stop()); const b = new Blob(parts, { type: rec.mimeType }); const t = await zyntra.voice(await b.arrayBuffer(), b.type); if (t) run(false, t); else $("o").textContent = "I didn't catch that."; };
+    rec.start(); $("o").textContent = "Listening… press Speak again when done.";
+  } catch { $("o").textContent = "Microphone not available"; }
+};
+zyntra.onSay(t => { $("o").textContent = t; speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(t)); });
+</script>
