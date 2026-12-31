@@ -95,10 +95,10 @@
 })();
 // ===== Upgrade plan and Contact popups: full-screen scrolling versions. Buttons and payments are unchanged. =====
 (function(){
-  [["pricingModal", "#pricingPlansView", "Do more<br>with Zyntra.", "Compare the plans and pick what fits."], ["contactModal", ".modal-box", "Say hello.", "Questions, ideas or problems: we want to hear them."]].forEach(([id, where, title, line]) => {
+  [["pricingModal", "#pricingPlansView", "Do more<br>with Zyntra.", "Compare the plans and pick what fits."], ["imageModal", ".modal-box", "Imagine it.<br>See it.", "Describe a picture and Zyntra creates it."], ["posterModal", ".modal-box", "Design<br>a poster.", "Turn an idea into something people notice."], ["contactModal", ".modal-box", "Say hello.", "Questions, ideas or problems: we want to hear them."]].forEach(([id, where, title, line]) => {
     const modal = document.getElementById(id), box = modal?.querySelector(".modal-box"), page = where === ".modal-box" ? box : modal?.querySelector(where);
     if (!page || !window.zxArt) return;
-    modal.classList.add("zx-full");
+    modal.classList.add("zx-full"); if (/image|poster/.test(id)) modal.classList.add("zx-tool");
     const hero = document.createElement("header"); hero.className = "zx-pagehero zi-keep";
     hero.innerHTML = `<div class="zx-aura"></div>${window.zxArt.tiles}<div class="zx-title"><h1>${title}</h1><p>${line}</p></div>${window.zxArt.cube}<span class="zx-down">Scroll ↓</span>`;
     const close = page.querySelector(":scope > .modal-close"); close ? close.after(hero) : page.prepend(hero);
@@ -112,4 +112,28 @@
 (function(){
   // soft light that follows the pointer across cards
   document.addEventListener("pointermove", e => { const c = e.target.closest?.(".zh-card,.zx-stack article,.about-feature,.pricing-card,.project-card"); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty("--mx", e.clientX - r.left + "px"); c.style.setProperty("--my", e.clientY - r.top + "px"); }, { passive: true });
+})();
+// ===== Codex, Agent Mode, Data Analysis, Business Tools: a scrolling intro, once per visit each =====
+(function(){
+  const MODES = {
+    codex: ["Code it.", "Write, explain and fix code.", [["Build a game", "Build a snake game in JavaScript"], ["Fix a bug", "Find and fix the bug in this code: "], ["Explain", "Explain this code simply: "]]],
+    agent: ["Give it<br>a mission.", "Agent Mode works through a task step by step.", [["Research", "Research this topic and summarise what matters: "], ["Plan", "Make a step by step plan to "], ["Compare", "Compare these options and recommend one: "]]],
+    data: ["See your<br>numbers.", "Upload a file and ask questions about it.", [["Summarise", "Summarise the most important things in this data"], ["Chart", "Make a chart showing the main trend"], ["Check", "Find missing or unusual values"]]],
+    business: ["Grow<br>an idea.", "Ideas, names and plans to start from.", [["Ideas", "Give me business ideas for "], ["Names", "Suggest names for "], ["Plan", "Write a one page plan for "]]]
+  };
+  const seen = new Set();
+  document.addEventListener("click", e => {
+    const key = e.target.closest?.(".nav-item[data-tool], .sidebar-nav [data-tool]")?.dataset.tool, m = MODES[key];
+    if (!m || seen.has(key) || !window.zxArt) return;
+    seen.add(key);
+    const el = document.createElement("div"); el.id = "zMode"; el.className = "zi-keep";
+    el.innerHTML = `<div class="zx-bar"></div><button type="button" class="zm-close" aria-label="Close">✕</button><header class="zx-pagehero"><div class="zx-aura"></div>${window.zxArt.tiles}<div class="zx-title"><h1>${m[0]}</h1><p>${m[1]}</p></div>${window.zxArt.cube}<span class="zx-down">Scroll ↓</span></header><section><h2>Start with one</h2>${m[2].map(([t, p], i) => `<button type="button" class="zm-card" data-i="${i}"><b>${t}</b><span>${p}…</span></button>`).join("")}<button type="button" class="zm-go">Start typing</button></section>`;
+    el.addEventListener("scroll", () => el.style.setProperty("--p", el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)), { passive: true });
+    el.addEventListener("click", ev => {
+      const card = ev.target.closest(".zm-card"); if (!card && !ev.target.closest(".zm-go, .zm-close")) return;
+      el.remove(); const box = document.getElementById("userInput");
+      if (box) { if (card) box.value = m[2][card.dataset.i][1]; box.focus(); }
+    });
+    document.body.append(el);
+  });
 })();
