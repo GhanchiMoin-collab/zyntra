@@ -172,3 +172,71 @@
     document.body.append(el);
   });
 })();
+
+// START: Phase 4 backups (Admin page)
+(function(){
+  const page = document.querySelector("#adminView #adminBody");
+  if (!page) return;
+  const box = document.createElement("div");
+  box.className = "ak-box";
+  box.innerHTML = '<h3>Database backup</h3><p>The file is encrypted with your password before it is saved. If you lose the password, the backup cannot be opened.</p><input type="password" id="bkPass" placeholder="Backup password (12 characters or more)" autocomplete="new-password"><button type="button" id="bkMake">Download backup</button><label>Restore missing records from a backup <input type="file" id="bkFile" accept=".zyb"></label><p id="bkStatus" role="status"></p>';
+  page.after(box);
+  const $ = (id) => document.getElementById(id), say = (t) => { $("bkStatus").textContent = t; };
+  const post = async (action, body) => {
+    const token = await firebase.auth().currentUser.getIdToken();
+    const r = await fetch("/api/payment?action=" + action, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "Request failed.");
+    return d;
+  };
+  const keyFrom = async (pass, salt) => crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 310000 }, await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  $("bkMake").onclick = async () => {
+    const pass = $("bkPass").value;
+    if (pass.length < 12) return say("Use a password of at least 12 characters.");
+    $("bkMake").disabled = true;
+    try {
+      const docs = [], queue = [...(await post("backup", {})).collections];
+      while (queue.length) {
+        const collection = queue.shift();
+        let after = null;
+        do {
+          const part = await post("backup", { collection, after });
+          docs.push(...part.docs); queue.push(...part.collections); after = part.next;
+          say(`Reading… ${docs.length} records`);
+        } while (after);
+      }
+      const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+      const sealed = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await keyFrom(pass, salt), new TextEncoder().encode(JSON.stringify({ made: new Date().toISOString(), docs })));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([salt, iv, sealed]));
+      a.download = `zyntra-backup-${new Date().toISOString().slice(0, 10)}.zyb`;
+      a.click(); URL.revokeObjectURL(a.href);
+      say(`Saved ${docs.length} records.`);
+    } catch (e) { say("Backup failed, no file saved: " + e.message); }
+    $("bkMake").disabled = false;
+  };
+  $("bkFile").onchange = async () => {
+    const file = $("bkFile").files[0];
+    $("bkFile").value = "";
+    if (!file) return;
+    let backup;
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.slice(16, 28) }, await keyFrom($("bkPass").value, bytes.slice(0, 16)), bytes.slice(28));
+      backup = JSON.parse(new TextDecoder().decode(plain));
+    } catch { return say("Wrong password or damaged file."); }
+    if (!confirm(`Restore missing records from ${backup.made.slice(0, 10)}? Data deleted since then, including deleted accounts, will come back.`)) return;
+    try {
+      let added = 0, kept = 0, batch = [], size = 0;
+      const send = async () => { if (!batch.length) return; const r = await post("restore", { docs: batch }); added += r.added; kept += r.kept; batch = []; size = 0; say(`Restoring… ${added} added`); };
+      for (const doc of backup.docs) {
+        const length = JSON.stringify(doc).length;
+        if (batch.length >= 100 || size + length > 2500000) await send();
+        batch.push(doc); size += length;
+      }
+      await send();
+      say(`Done. ${added} added, ${kept} already there and left unchanged.`);
+    } catch (e) { say("Restore stopped: " + e.message); }
+  };
+})();
+// END: Phase 4 backups
