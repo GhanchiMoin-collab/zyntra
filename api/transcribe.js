@@ -50,6 +50,10 @@ async function handler(req, res) {
     const form = new FormData();
     form.append('file', blob, 'audio.webm');
     form.append('model', 'whisper-large-v3-turbo');
+    // START: Jarvis language lock
+    const lang = String(req.query?.lang || '');
+    if (['en', 'hi', 'gu'].includes(lang)) form.append('language', lang);
+    // END: Jarvis language lock
     // verbose_json adds the language Whisper detected in the audio, which
     // the client uses to reply (and speak) in that same language.
     form.append('response_format', 'verbose_json');
