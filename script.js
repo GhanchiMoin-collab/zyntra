@@ -1647,7 +1647,16 @@ async function speakText(text, lang, onEnd){
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ text })
         });
-        if(!res.ok) throw new Error("TTS request failed");
+        // START: say why the natural voice is not being used
+        if(!res.ok){
+            const info = await res.json().catch(() => ({}));
+            if(!window.zyntraVoiceWarned && typeof showToast === "function"){
+                window.zyntraVoiceWarned = true;
+                showToast(`Natural voice unavailable (${info.reason || res.status}). Using your device's voice.`);
+            }
+            throw new Error("TTS request failed");
+        }
+        // END: say why the natural voice is not being used
         const audioBlob = await res.blob();
         const url = URL.createObjectURL(audioBlob);
 
@@ -8689,15 +8698,59 @@ const ACK_PHRASES = {
     ru: "Сейчас.", ja: "了解しました。", ko: "알겠습니다.", zh: "好的。", ar: "حسناً."
 };
 
+// START: Jarvis language lock
+// Jarvis speaks English unless the person asks for another language.
+// "auto" brings back detect-whatever-I-speak.
+const JARVIS_LANGS = {
+    en: { tag: "en-US", name: "English", words: "english|इंग्लिश|अंग्रेज़ी|अंग्रेजी|અંગ્રેજી|ઇંગ્લિશ" },
+    hi: { tag: "hi-IN", name: "Hindi", words: "hindi|हिंदी|हिन्दी|હિન્દી" },
+    gu: { tag: "gu-IN", name: "Gujarati", words: "gujarati|गुजराती|ગુજરાતી" },
+    auto: { tag: null, name: "", words: "auto|any|automatic" }
+};
+function getJarvisLang(){
+    const v = localStorage.getItem("zyntra-jarvis-lang");
+    return JARVIS_LANGS[v] ? v : "en";
+}
+// Only short requests about Jarvis's own speech count, so "how do I learn
+// English" still goes to the AI.
+function matchJarvisLangRequest(said){
+    const text = String(said).toLowerCase().replace(/[.,!?।]/g, " ").replace(/\s+/g, " ").trim()
+        .replace(/^((hey|ok|okay) )?(jarvis )?/, "").replace(/^((can|could|will) you )?(please )?/, "")
+        .replace(/ (please|now|jarvis|only)$/, "");
+    for(const code in JARVIS_LANGS){
+        const w = `(?:${JARVIS_LANGS[code].words})`;
+        const tail = code === "auto" ? " language" : "(?: language)?";
+        const patterns = [
+            `^(?:speak|talk|reply|answer|say|switch)(?: it| that)?(?: to me)?(?: in| to)? ${w}${tail}(?: only)?$`,
+            `^(?:in )?${w}${tail}$`,
+            `^${w} (?:में|मे|માં) ?.{0,15}$`,
+            `^${w} (?:me|mein|ma) (?:bolo|baat karo|bol)$`
+        ];
+        if(patterns.some(p => new RegExp(p).test(text))) return code;
+    }
+    return null;
+}
+function applyJarvisLang(history){
+    const system = history.find(m => m.role === "system");
+    if(!system) return;
+    const base = system.content.split("\n\nLANGUAGE RULE:")[0];
+    const lang = JARVIS_LANGS[getJarvisLang()];
+    system.content = lang.tag
+        ? `${base}\n\nLANGUAGE RULE: reply only in ${lang.name}, in its native script, whatever language the user or earlier replies used. This rule overrides anything above about matching the user's language.`
+        : base;
+}
+// END: Jarvis language lock
+
 async function transcribeAudioBlob(blob){
-    const res = await fetch("/api/transcribe", {
+    const locked = getJarvisLang();
+    const res = await fetch("/api/transcribe" + (locked === "auto" ? "" : "?lang=" + locked), {
         method: "POST",
         headers: { "Content-Type": blob.type || "audio/webm" },
         body: blob
     });
     if(!res.ok) throw new Error("Transcription failed");
     const data = await res.json();
-    const heard = whisperLangToBcp47(data.language);
+    const heard = locked === "auto" ? whisperLangToBcp47(data.language) : JARVIS_LANGS[locked].tag;
     if(heard) lastUserSpeechLang = heard;
     return (data.text || "").trim();
 }
@@ -8896,6 +8949,18 @@ if(!hasMediaRecorderSupport){
             return;
         }
 
+        // START: Jarvis language lock
+        const wanted = matchJarvisLangRequest(said);
+        if(wanted){
+            localStorage.setItem("zyntra-jarvis-lang", wanted);
+            lastUserSpeechLang = JARVIS_LANGS[wanted].tag;
+            const reply = { en: "Okay, I will speak English.", hi: "ठीक है, अब मैं हिंदी में बोलूँगा।", gu: "ઠીક છે, હવે હું ગુજરાતીમાં બોલીશ.", auto: "Okay, I will reply in the language you speak." }[wanted];
+            setJarvisStatus(reply);
+            speakText(reply, JARVIS_LANGS[wanted].tag || "en-US", () => { if(jarvisContinuousMode) startJarvisListening(); });
+            return;
+        }
+        // END: Jarvis language lock
+
         const command = matchJarvisCommand(said);
         if(command){
             command.run();
@@ -8913,6 +8978,7 @@ if(!hasMediaRecorderSupport){
                 content: "Always reply in the same language the user speaks in (for example, reply in Hindi if they speak Hindi, in Spanish if they speak Spanish, and so on — support any language naturally). If the user explicitly asks you to reply or speak in a specific language (for example \"talk in Gujarati\" or \"reply in French\"), you MUST switch to writing your entire response in that requested language from that point on, using its native script, not English. Pay attention to the emotional tone of what the user says (happy, sad, frustrated, excited, worried, etc.) and respond with matching empathy and tone — be warm and supportive if they seem upset or stressed, and match their energy if they're happy or excited. Answer naturally and conversationally — do not include headings like \"Reasoning behind my answer\", do not explain your reasoning process, and do not add unnecessary meta-commentary. Keep replies fairly brief since they will be read aloud."
             });
         }
+        applyJarvisLang(voiceHistory); // Jarvis language lock
         voiceHistory.push({ role: "user", content: said });
         logVoiceMessageToHistory("user", said);
         addVoiceMsg(said, "user"); // kept invisible (voiceBox is hidden) — still logs for session history/replay elsewhere
