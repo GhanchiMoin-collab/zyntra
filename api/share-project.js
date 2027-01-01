@@ -1,4 +1,8 @@
 import { getAdminAuth, getAdminDb } from "./_lib/firebaseAdmin.js";
+// START: Phase 1 security
+import { createLimiter, clientKey } from "./_lib/rateLimit.js";
+const inviteLimiter = createLimiter({ max: 10, windowMs: 60 * 1000 });
+// END: Phase 1 security
 
 // Adds a Zyntra user (by email) as a full member of a project. Runs
 // server-side via the Admin SDK specifically because looking up a uid by
@@ -13,6 +17,12 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
+  // START: Phase 1 security
+  if (req.method === 'POST') {
+    const gate = inviteLimiter.hit(clientKey(req));
+    if (!gate.ok) { res.setHeader("Retry-After", String(gate.retryAfterSec)); return res.status(429).json({ error: "Too many requests. Please wait a minute." }); }
+  }
+  // END: Phase 1 security
   try {
     const authHeader = req.headers.authorization || "";
     const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
@@ -38,6 +48,13 @@ export default async function handler(req, res) {
     if (!Array.isArray(project.members) || !project.members.includes(requesterUid)) {
       return res.status(403).json({ error: "You're not a member of this project." });
     }
+
+    // START: Phase 1 security
+    // The app only shows Share to the owner; the server now enforces that too.
+    if (project.ownerId !== requesterUid) {
+      return res.status(403).json({ error: "Only the project owner can invite people." });
+    }
+    // END: Phase 1 security
 
     // Look up the invitee's account. This is the one thing that genuinely
     // requires the Admin SDK — a client can never resolve an arbitrary
