@@ -1,5 +1,9 @@
 import { getAdminAuth, getAdminDb, increment } from "./_lib/firebaseAdmin.js";
 import { effectivePlan } from "./_lib/plan.js";
+// START: Phase 1 security
+import { createLimiter, clientKey } from "./_lib/rateLimit.js";
+const publishLimiter = createLimiter({ max: 60, windowMs: 60 * 1000 });
+// END: Phase 1 security
 
 // ----------------------------------------------------------------------
 // Zyntra Creations — a small "Roblox-style" platform for apps and games.
@@ -124,6 +128,12 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") return res.status(200).end();
 
+  // START: Phase 1 security
+  if (req.method === "POST") {
+    const gate = publishLimiter.hit(clientKey(req));
+    if (!gate.ok) { res.setHeader("Retry-After", String(gate.retryAfterSec)); return res.status(429).json({ error: "Too many requests. Please wait a minute." }); }
+  }
+  // END: Phase 1 security
   try {
     if (req.method === "GET") return await handleGet(req, res);
     if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
