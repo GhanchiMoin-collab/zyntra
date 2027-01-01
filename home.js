@@ -240,3 +240,45 @@
   };
 })();
 // END: Phase 4 backups
+
+// START: Phase 4 error logging
+(function(){
+  const real = window.fetch.bind(window);
+  let sent = 0;
+  const report = (message, where) => {
+    if (!message || sent >= 5) return;
+    sent++;
+    real("/api/payment?action=log-error", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+      body: JSON.stringify({ message: String(message).slice(0, 300), where: where || "", page: location.pathname }) }).catch(() => {});
+  };
+  addEventListener("error", (e) => { if (e.filename && e.filename.startsWith(location.origin)) report(e.message, `${e.filename.slice(location.origin.length)}:${e.lineno}`); });
+  addEventListener("unhandledrejection", (e) => { if (e.reason?.name !== "AbortError") report(e.reason?.message || e.reason, "promise"); });
+  // server failures the person actually saw
+  const next = window.fetch;
+  window.fetch = async (url, opts) => {
+    const res = await next(url, opts);
+    if (typeof url === "string" && url.startsWith("/api/") && res.status >= 500 && !url.includes("log-error")) report(`Server error ${res.status}`, url.split("?")[0]);
+    return res;
+  };
+  // the list on the Admin page
+  const page = document.querySelector("#adminView #adminBody");
+  if (!page) return;
+  const box = document.createElement("div");
+  box.className = "ak-box";
+  box.innerHTML = '<h3>Errors, last 14 days</h3><button type="button" id="elLoad">Show errors</button><div id="elList"></div>';
+  page.after(box);
+  document.getElementById("elLoad").onclick = async () => {
+    const list = document.getElementById("elList");
+    list.textContent = "Loading…";
+    try {
+      const token = await firebase.auth().currentUser.getIdToken();
+      const r = await real("/api/payment?action=errors", { method: "POST", headers: { Authorization: "Bearer " + token } });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+      // textContent only: these messages come from other people's browsers
+      list.replaceChildren(...d.errors.map((x) => { const p = document.createElement("p"); p.textContent = `${x.day} · ${x.count}× · ${x.message} (${x.where || x.page})`; return p; }));
+      if (!d.errors.length) list.textContent = "No errors recorded.";
+    } catch (e) { list.textContent = "Could not load: " + e.message; }
+  };
+})();
+// END: Phase 4 error logging
