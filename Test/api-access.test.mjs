@@ -93,3 +93,35 @@ test("own-key usage is counted per account", async () => {
 function handler_(wrapped) {
   return (req, res) => { res.statusCode = 200; const status = res.status; res.status = function (c) { this.statusCode = c; return status.call(this, c); }; req.headers["x-zyntra-token"] = "alice"; req.url = "/api/chat"; return wrapped(req, res); };
 }
+
+test("each company's key goes only to that company", async () => {
+  const keys = await import(pathToFileURL(path.join(tmp, "api/_lib/groqKey.js")).href);
+  process.env.GROQ_API_KEY = "shared-groq-key";
+  const realFetch = globalThis.fetch, sent = [];
+  globalThis.fetch = async (url, init = {}) => {
+    sent.push({ url, auth: init.headers?.Authorization || init.headers?.["x-api-key"], body: init.body && JSON.parse(init.body) });
+    return new Response(JSON.stringify({ data: [{ id: "gpt-9-mini" }, { id: "models/gemini-9-flash" }, { id: "claude-sonnet-9" }, { id: "openrouter/auto" }, { id: "mistral-small-latest" }, { id: "deepseek-chat" }, { id: "grok-9" }] }), { status: 200 });
+  };
+  try {
+    for (const id of Object.keys(keys.PROVIDERS).filter((p) => p !== "groq")) {
+      data.delete("userApiKeys/alice"); sent.length = 0;
+      const own = `own-key-for-${id}-123456`;
+      const saved = await call(keys.manageKey, { as: "alice", body: { groqKey: { op: "save", provider: id, key: own, adult: true } } });
+      assert.equal(saved.code, 200, `${id}: ${saved.body.error}`);
+      assert.ok(!JSON.stringify(saved.body).includes(own) && !JSON.stringify(data.get("userApiKeys/alice")).includes(own), "key must not be returned or stored readable");
+      const chat = keys.withUserKey(async (req, res) => {
+        assert.equal(keys.groqKey(), "shared-groq-key"); // voice and other Groq calls keep Zyntra's key
+        await keys.aiFetch("https://api.groq.com/openai/v1/chat/completions", { headers: {}, body: JSON.stringify({ model: "openai/gpt-oss-20b", temperature: 0.7, reasoning_format: "hidden", max_tokens: 12, messages: [{ role: "user", content: "hi" }] }) });
+        return res.status(200).json({});
+      });
+      await call(handler_(chat), {});
+      for (const r of sent) { assert.ok(r.url.startsWith(keys.PROVIDERS[id].base), r.url); assert.ok(r.auth.endsWith(own)); }
+      assert.equal(sent.at(-1).body.model, saved.body.providers[id].model);
+      assert.equal(sent.at(-1).body.reasoning_format, undefined);
+    }
+    // an old single Groq save still works
+    data.set("userApiKeys/alice", { enc: keys.seal("gsk_old", "alice"), last4: "_old", enabled: true });
+    const status = await call(keys.manageKey, { as: "alice", body: { groqKey: { op: "status" } } });
+    assert.deepEqual([status.body.provider, status.body.enabled, status.body.last4], ["groq", true, "_old"]);
+  } finally { globalThis.fetch = realFetch; }
+});
