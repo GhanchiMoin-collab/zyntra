@@ -1096,13 +1096,29 @@
                 <div class="settings-panel" data-settings-panel="api" style="display:none;">
                     <h2 class="settings-panel-title">API System</h2>
                     <div class="ak-box">
+                        <!-- START: Phase 3 multi-provider -->
+                        <style>.ak-box select{display:block;width:100%;margin-top:6px;padding:11px 14px;border-radius:12px;border:1px solid var(--glass-border);background:var(--glass);color:var(--text-1)}.ak-box option{background:#171d3d;color:#fff}</style>
                         <p id="akStatus" role="status">Using Zyntra API</p>
-                        <label><input type="checkbox" id="akMine" disabled> Use My API (your own Groq key)</label>
-                        <input type="password" id="akKey" placeholder="Paste your Groq key (gsk_…)" autocomplete="off">
-                        <label><input type="checkbox" id="akAdult"> I am 18 or older and I accept Groq’s services agreement</label>
+                        <label><input type="checkbox" id="akMine" disabled> Use My API (your own key)</label>
+                        <label>Company
+                            <select id="akProvider">
+                                <option value="groq">Groq</option>
+                                <option value="openai">OpenAI</option>
+                                <option value="gemini">Google Gemini</option>
+                                <option value="anthropic">Anthropic Claude</option>
+                                <option value="openrouter">OpenRouter (many companies)</option>
+                                <option value="mistral">Mistral</option>
+                                <option value="deepseek">DeepSeek</option>
+                                <option value="xai">xAI Grok</option>
+                            </select>
+                        </label>
+                        <label id="akModelRow" style="display:none;">Model <select id="akModel"></select></label>
+                        <input type="password" id="akKey" placeholder="Paste your API key" autocomplete="off">
+                        <label><input type="checkbox" id="akAdult"> I am 18 or older and I accept this company’s API terms</label>
                         <button type="button" id="akSave">Save / replace key</button>
-                        <button type="button" id="akRemove">Remove my key</button>
-                        <p>Your key is stored encrypted and never shown again. It covers chat and voice. Scheduled tasks and the desktop app still use Zyntra API.</p>
+                        <button type="button" id="akRemove">Remove this key</button>
+                        <p>Keys are stored encrypted and never shown again. With your own key on, your chats (including anything Zyntra adds to them, such as memory or connected-app results) go to the company you choose. Only a Groq key covers voice; with other companies, voice still uses Zyntra API. Scheduled tasks and the desktop app use Zyntra API.</p>
+                        <!-- END: Phase 3 multi-provider -->
                     </div>
                 </div>
                 <div class="settings-panel" data-settings-panel="general" style="display:none;">
