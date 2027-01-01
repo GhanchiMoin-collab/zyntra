@@ -6,9 +6,11 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "zy-"));
 fs.cpSync(fileURLToPath(new URL("../api", import.meta.url)), path.join(tmp, "api"), { recursive: true });
 fs.writeFileSync(path.join(tmp, "package.json"), '{"type":"module"}');
 fs.writeFileSync(path.join(tmp, "api/_lib/firebaseAdmin.js"), `
-export const getAdminAuth = () => ({ verifyIdToken: async (t) => { if (t !== "alice" && t !== "bob") throw new Error("bad"); return { uid: t }; }, getUserByEmail: async (e) => ({ uid: e.split("@")[0] }) });
+export const getAdminAuth = () => ({ verifyIdToken: async (t) => { if (t !== "alice" && t !== "bob") throw new Error("bad"); return { uid: t }; }, getUser: async (uid) => { if (uid !== "alice" && uid !== "bob") throw Object.assign(new Error("no"), { code: "auth/user-not-found" }); return { uid }; }, getUserByEmail: async (e) => ({ uid: e.split("@")[0] }) });
 export const getAdminDb = () => globalThis.fakeDb;
 export const increment = (n) => n;
+export const arrayRemove = (n) => n;
+export const getAdminBucket = () => null;
 `);
 const data = new Map();
 const docRef = (key) => ({
@@ -123,5 +125,31 @@ test("each company's key goes only to that company", async () => {
     data.set("userApiKeys/alice", { enc: keys.seal("gsk_old", "alice"), last4: "_old", enabled: true });
     const status = await call(keys.manageKey, { as: "alice", body: { groqKey: { op: "status" } } });
     assert.deepEqual([status.body.provider, status.body.enabled, status.body.last4], ["groq", true, "_old"]);
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test("the payment webhook gives the plan once, and only for a real signed payment", async () => {
+  const { createHmac } = await import("node:crypto");
+  process.env.RAZORPAY_WEBHOOK_SECRET = "hook-secret"; process.env.RAZORPAY_KEY_ID = "id"; process.env.RAZORPAY_KEY_SECRET = "k";
+  globalThis.fakeDb.runTransaction = async (fn) => fn({ get: (ref) => ref.get(), set: (ref, v) => ref.set(v), create: (ref, v) => ref.set(v), update: (ref, v) => ref.update(v) });
+  const payment = await load("payment.js");
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => new Response(JSON.stringify(url.includes("/payments/")
+    ? { id: "pay_1", order_id: "order_1", status: "captured", amount: 19900, currency: "INR" }
+    : { id: "order_1", amount: 19900, currency: "INR", notes: { uid: "alice", plan: "pro" } }));
+  const send = async (secret) => {
+    const raw = Buffer.from(JSON.stringify({ event: "payment.captured", payload: { payment: { entity: { id: "pay_1" } } } }));
+    const res = { code: 200, body: null, setHeader() {}, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, end() { return this; } };
+    await payment({ method: "POST", query: { action: "webhook" }, headers: { "x-razorpay-signature": createHmac("sha256", secret).update(raw).digest("hex") }, async *[Symbol.asyncIterator]() { yield raw; } }, res);
+    return res;
+  };
+  try {
+    assert.equal((await send("wrong")).code, 400);
+    assert.ok(!data.has("billing/alice"));
+    assert.equal((await send("hook-secret")).body.alreadyApplied, false);
+    assert.equal(data.get("billing/alice").plan, "pro");
+    const until = data.get("billing/alice").planExpiresAt;
+    assert.equal((await send("hook-secret")).body.alreadyApplied, true);
+    assert.equal(data.get("billing/alice").planExpiresAt, until);
   } finally { globalThis.fetch = realFetch; }
 });
