@@ -1,5 +1,6 @@
 import { getAdminDb } from "./firebaseAdmin.js";
 import { signState } from "./oauthState.js";
+import { protect, reveal } from "./tokenBox.js"; // Phase 2 security
 
 // Discord's OAuth model splits in two: a per-user token that only proves
 // identity and server membership, and a separate bot token (one shared
@@ -79,19 +80,19 @@ export async function exchangeCodeForToken(code, req) {
 
 export async function saveDiscordTokens(uid, tokenData, identity) {
   const db = getAdminDb();
-  await db.collection("discord_oauth_tokens").doc(uid).set({
+  await db.collection("discord_oauth_tokens").doc(uid).set(protect(uid, {
     access_token: tokenData.access_token,
     guild_id: tokenData.guild?.id || null,
     guild_name: tokenData.guild?.name || null,
     username: identity?.username || null,
     connectedAt: new Date().toISOString()
-  }, { merge: true });
+  }), { merge: true }); // tokens stored encrypted
 }
 
 export async function getStoredDiscordTokens(uid) {
   const db = getAdminDb();
   const snap = await db.collection("discord_oauth_tokens").doc(uid).get();
-  return snap.exists ? snap.data() : null;
+  return snap.exists ? reveal(uid, snap) : null;
 }
 
 export async function deleteStoredDiscordTokens(uid) {
