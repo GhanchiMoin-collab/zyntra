@@ -16,7 +16,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: node --test tests/client-xss.test.mjs tests/api-access.test.mjs
+      - run: node --test Test/client-xss.test.mjs Test/api-access.test.mjs
       - run: npm install --no-save --no-package-lock firebase-tools@15 @firebase/rules-unit-testing@5 firebase@12
       - run: echo '{"firestore":{"rules":"firestore.rules"}}' > firebase.json
-      - run: npx firebase emulators:exec --only firestore --project demo-zyntra "node --test tests/rules.test.mjs"
+      - run: npx firebase emulators:exec --only firestore --project demo-zyntra "node --test Test/rules.test.mjs"
