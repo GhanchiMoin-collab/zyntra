@@ -147,7 +147,12 @@ async function handler(req, res) {
         return res.status(200).send(finalBuffer);
     }catch(error){
         console.error("speak error:", error);
-        return res.status(502).json({ error: "Text-to-speech failed." });
+        // START: tell the app why, without sending provider details
+        const detail = String(error?.message || "");
+        const reason = /terms/i.test(detail) ? "accept the Orpheus terms in the Groq console"
+            : /\(429\)/.test(detail) ? "Groq voice limit reached" : "voice service error";
+        return res.status(502).json({ error: "Text-to-speech failed.", reason });
+        // END: tell the app why
     }
 }
 
