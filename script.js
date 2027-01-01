@@ -8785,6 +8785,20 @@ if(!hasMediaRecorderSupport){
         return jarvisStream;
     }
 
+    // START: close Jarvis after silence
+    const JARVIS_IDLE_ROUNDS = 3; // each silent round is about 7 seconds
+    let jarvisIdleRounds = 0;
+    function closeJarvisIfIdle(){
+        if(++jarvisIdleRounds < JARVIS_IDLE_ROUNDS) return false;
+        jarvisIdleRounds = 0;
+        window.stopJarvisConversation();
+        voiceMicBtn.style.display = "";
+        setJarvisStatus("Closed after silence.");
+        document.getElementById("voiceBackBtn")?.click();
+        return true;
+    }
+    // END: close Jarvis after silence
+
     async function startJarvisListening(){
         setJarvisStatus("Listening…");
         document.getElementById("jarvisOrb")?.classList.add("listening");
@@ -8797,6 +8811,7 @@ if(!hasMediaRecorderSupport){
 
             if(!spoke){
                 // Routine silence timeout, not a real failure — just listen again.
+                if(closeJarvisIfIdle()) return; // close Jarvis after silence
                 setJarvisStatus("Listening…");
                 if(jarvisContinuousMode) startJarvisListening();
                 return;
@@ -8805,9 +8820,11 @@ if(!hasMediaRecorderSupport){
             setJarvisStatus("Thinking…");
             const said = await transcribeAudioBlob(blob);
             if(!said){
+                if(closeJarvisIfIdle()) return; // close Jarvis after silence
                 if(jarvisContinuousMode) startJarvisListening();
                 return;
             }
+            jarvisIdleRounds = 0; // close Jarvis after silence
             handleJarvisTranscript(said);
         }catch(err){
             document.getElementById("jarvisOrb")?.classList.remove("listening");
@@ -8827,6 +8844,7 @@ if(!hasMediaRecorderSupport){
         // so the call continues without any more taps — a real back-and-
         // forth instead of a walkie-talkie.
         jarvisContinuousMode = true;
+        jarvisIdleRounds = 0; // close Jarvis after silence
         voiceMicBtn.style.display = "none";
         startJarvisListening();
     });
