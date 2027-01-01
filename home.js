@@ -51,17 +51,35 @@
     return real(url, opts);
   };
   const $ = id => document.getElementById(id);
+  // START: Phase 3 multi-provider
+  let savedKeys = {};
+  const provider = () => $("akProvider").value;
+  function fillModels(list, chosen){
+    $("akModel").replaceChildren(...list.map(m => new Option(m, m)));
+    if (chosen && list.includes(chosen)) $("akModel").value = chosen;
+    $("akModelRow").style.display = list.length && provider() !== "groq" ? "" : "none";
+  }
+  // END: Phase 3 multi-provider
   async function call(body){
     if (!user()) return show({ error: "Sign in to use your own key." });
     $("akStatus").textContent = "Checking…";
     try {
       const r = await real("/api/auth/oauth-manage", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + await user().getIdToken() }, body: JSON.stringify({ groqKey: body }) });
-      show(await r.json());
+      const data = await r.json(); show(data); return data;
     } catch { show({ error: "Network problem. Try again." }); }
   }
   function show(d){
     $("akStatus").textContent = d.error || (d.enabled ? `Using My API (key ending ${d.last4})` : d.saved ? `Using Zyntra API. Your key ending ${d.last4} is saved but off.` : "Using Zyntra API");
-    if (!d.error) { $("akMine").checked = d.enabled; $("akMine").disabled = !d.saved; }
+    if (!d.error) {
+      $("akMine").checked = d.enabled; $("akMine").disabled = !d.saved;
+      // START: Phase 3 multi-provider
+      savedKeys = d.providers || {};
+      $("akProvider").value = d.provider || "groq";
+      const model = savedKeys[provider()]?.model;
+      if (d.models) fillModels(d.models, model); else if (model) fillModels([model], model); else fillModels([]);
+      // END: Phase 3 multi-provider
+    }
+    if (d.error && d.models) fillModels(d.models); // Phase 3: let them pick another model and save again
     // START: Phase 3 usage tracking
     let line = $("akUsage");
     if (!line) { line = document.createElement("p"); line.id = "akUsage"; $("akStatus").after(line); }
@@ -70,10 +88,20 @@
     line.textContent = d.saved && u ? `Your key, last 30 days: ${u.ok} successful, ${u.fail} failed${parts.length ? ` (${parts.join(", ")})` : ""}.` : "";
     // END: Phase 3 usage tracking
   }
-  $("akSave").onclick = () => { const key = $("akKey").value; $("akKey").value = ""; call({ op: "save", key, adult: $("akAdult").checked }); };
-  $("akMine").onchange = () => call({ op: "mode", enabled: $("akMine").checked });
-  $("akRemove").onclick = () => call({ op: "remove" });
-  document.querySelector('[data-settings-section="api"]').addEventListener("click", () => call({ op: "status" }));
+  // START: Phase 3 multi-provider
+  // The key box is emptied only after a successful save, so another model can be tried.
+  $("akSave").onclick = async () => { const d = await call({ op: "save", provider: provider(), model: $("akModel").value || undefined, key: $("akKey").value, adult: $("akAdult").checked }); if (d && !d.error) $("akKey").value = ""; };
+  $("akMine").onchange = () => call({ op: "mode", provider: provider(), enabled: $("akMine").checked });
+  $("akRemove").onclick = () => call({ op: "remove", provider: provider() });
+  $("akProvider").onchange = async () => {
+    fillModels([]); $("akKey").value = "";
+    if (!savedKeys[provider()]) { $("akStatus").textContent = "No key saved for this company yet. Paste one and press Save."; return; }
+    await call({ op: "select", provider: provider() });
+    if (provider() !== "groq") call({ op: "models", provider: provider() });
+  };
+  $("akModel").onchange = () => { if (savedKeys[provider()] && !$("akKey").value) call({ op: "model", provider: provider(), model: $("akModel").value }); };
+  document.querySelector('[data-settings-section="api"]').addEventListener("click", async () => { const d = await call({ op: "status" }); if (d?.saved && d.provider !== "groq") call({ op: "models", provider: d.provider }); });
+  // END: Phase 3 multi-provider
 })();
 // ===== About and Privacy: reveal on scroll, with a picture beside each section =====
 (function(){
