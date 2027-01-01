@@ -3,6 +3,7 @@ import { purgeMomentsUser } from "./_lib/momentsPurge.js";
 import { getMomentsBucket } from "./_lib/momentsStorage.js";
 import { effectivePlan, computeNextPlan, PLAN_DURATION_MS } from "./_lib/plan.js";
 import { backupPage, restoreDocs } from "./_lib/backup.js"; // Phase 4 backups
+import { recordError, listErrors } from "./_lib/errorLog.js"; // Phase 4 error logging
 
 // Razorpay integration for plan upgrades. Combined into one action-based
 // endpoint (?action=create-order | verify) so this stays a single Vercel
@@ -635,6 +636,19 @@ async function handleAdminStats(req, res) {
   return res.status(200).json(data);
 }
 
+// START: Phase 4 error logging
+// Anyone can report (people who are signed out hit errors too); only the owner reads.
+async function handleLogError(req, res) {
+  await recordError(getAdminDb(), req);
+  return res.status(200).json({ ok: true });
+}
+async function handleErrors(req, res) {
+  const uid = await requireUser(req);
+  if (!adminUids().includes(uid)) return res.status(403).json({ error: "Not authorized." });
+  return res.status(200).json({ errors: await listErrors(getAdminDb()) });
+}
+// END: Phase 4 error logging
+
 // START: Phase 4 backups
 async function handleBackup(req, res, restoring) {
   const uid = await requireUser(req);
@@ -773,6 +787,8 @@ export default async function handler(req, res) {
   try {
     if (action === "webhook") return await handleWebhook(req, res); // Phase 2 security
     if (action === "backup" || action === "restore") return await handleBackup(req, res, action === "restore"); // Phase 4 backups
+    if (action === "log-error") return await handleLogError(req, res); // Phase 4 error logging
+    if (action === "errors") return await handleErrors(req, res); // Phase 4 error logging
     if (action === "create-order") return await handleCreateOrder(req, res);
     if (action === "verify") return await handleVerify(req, res);
     if (action === "get-referral-info") return await handleGetReferralInfo(req, res);
