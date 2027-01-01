@@ -1,6 +1,7 @@
 import { manageKey } from "../_lib/groqKey.js";
 import { getAdminAuth } from "../_lib/firebaseAdmin.js";
 import { PROVIDERS } from "../_lib/oauthProviders.js";
+import { bindState } from "../_lib/oauthBind.js"; // Phase 2 security
 
 // Merges what used to be oauth-start.js, oauth-status.js and
 // oauth-disconnect.js into one function (Vercel's Hobby plan caps a
@@ -34,6 +35,7 @@ export default async function handler(req, res) {
       if (!idToken) return res.status(401).json({ error: "Sign in first, then try connecting again." });
       const decoded = await getAdminAuth().verifyIdToken(idToken);
       const url = await provider.getConsentUrl(decoded.uid, req);
+      bindState(res, providerKey, url); // Phase 2 security
       return res.status(200).json({ url });
     }
 
@@ -47,6 +49,7 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: `Sign-in with ${providerKey} isn't supported.` });
       }
       const url = await provider.getSigninConsentUrl(req);
+      bindState(res, providerKey, url); // Phase 2 security
       return res.status(200).json({ url });
     }
 
