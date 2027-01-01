@@ -153,3 +153,17 @@ test("the payment webhook gives the plan once, and only for a real signed paymen
     assert.equal(data.get("billing/alice").planExpiresAt, until);
   } finally { globalThis.fetch = realFetch; }
 });
+
+test("connected-app tokens are stored encrypted and old ones are upgraded", async () => {
+  process.env.API_KEY_SECRET = "test-secret";
+  const { protect, reveal } = await import(pathToFileURL(path.join(tmp, "api/_lib/tokenBox.js")).href);
+  let stored = protect("alice", { access_token: "secret-a", refresh_token: null, team: "T" });
+  const snap = () => ({ data: () => stored, ref: { update: async (v) => { stored = { ...stored, ...v }; } } });
+  assert.ok(!JSON.stringify(stored).includes("secret-a"));
+  assert.deepEqual(await reveal("alice", snap()), { access_token: "secret-a", refresh_token: null, team: "T" });
+  assert.equal(await reveal("bob", snap()), null);
+  stored = { access_token: "old-plain", refresh_token: "old-refresh" };
+  assert.equal((await reveal("alice", snap())).access_token, "old-plain");
+  assert.ok(!JSON.stringify(stored).includes("old-"));
+  assert.equal((await reveal("alice", snap())).refresh_token, "old-refresh");
+});
