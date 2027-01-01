@@ -9,7 +9,7 @@ test("a backup can be restored into the database, without overwriting", async ()
   const { getFirestore, Timestamp } = await import("firebase-admin/firestore");
   const { backupPage, restoreDocs } = await import("../api/_lib/backup.js");
   const db = getFirestore(initializeApp({ projectId: "demo-backup" }, "backup"));
-  await db.doc("users/u1").set({ name: "A", at: new Timestamp(5, 6), list: [{ n: 1 }] });
+  await db.doc("users/u1").set({ name: "A", at: new Timestamp(5, 6000), list: [{ n: 1 }] });
   await db.doc("users/u2/usage/2027-01").set({ count: 3 }); // parent document does not exist
   const docs = [], queue = [...(await backupPage(db)).collections];
   while (queue.length) { const part = await backupPage(db, { collection: queue.shift() }); docs.push(...part.docs); queue.push(...part.collections); }
@@ -21,7 +21,7 @@ test("a backup can be restored into the database, without overwriting", async ()
   assert.equal((await db.doc("users/u1").get()).data().name, "changed");
   await db.doc("users/u1").delete();
   await restoreDocs(db, docs);
-  assert.ok((await db.doc("users/u1").get()).data().at.isEqual(new Timestamp(5, 6)));
+  assert.ok((await db.doc("users/u1").get()).data().at.isEqual(new Timestamp(5, 6000)));
 });
 
 let env, alice, bob, guest;
