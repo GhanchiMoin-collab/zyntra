@@ -8554,6 +8554,10 @@ const JARVIS_COMMANDS = [
 
 function matchJarvisCommand(said){
     const text = said.toLowerCase().trim();
+    // START: open websites by voice
+    const site = matchJarvisSite(said);
+    if(site) return { run: () => openJarvisSite(site) };
+    // END: open websites by voice
     for(const cmd of JARVIS_COMMANDS){
         if(cmd.patterns.some(p => text.includes(p))) return cmd;
     }
@@ -8997,6 +9001,71 @@ if(!hasMediaRecorderSupport){
         document.getElementById("jarvisOrb")?.classList.remove("listening");
     };
 }
+
+// START: open websites by voice + auto-listen
+const JARVIS_SITES = {
+    "youtube": "https://www.youtube.com", "you tube": "https://www.youtube.com",
+    "यूट्यूब": "https://www.youtube.com", "યુટ્યુબ": "https://www.youtube.com",
+    "google": "https://www.google.com", "gmail": "https://mail.google.com",
+    "whatsapp": "https://web.whatsapp.com", "whats app": "https://web.whatsapp.com",
+    "instagram": "https://www.instagram.com", "facebook": "https://www.facebook.com",
+    "chatgpt": "https://chatgpt.com", "chat gpt": "https://chatgpt.com",
+    "github": "https://github.com", "git hub": "https://github.com",
+    "spotify": "https://open.spotify.com", "netflix": "https://www.netflix.com",
+    "roblox": "https://www.roblox.com"
+};
+
+// Only a whole sentence that is just a command counts, so a question like
+// "how do I open a YouTube channel" still goes to the AI.
+function matchJarvisSite(said){
+    let text = String(said).toLowerCase().replace(/[.,!?।]/g, " ").replace(/\s+/g, " ").trim();
+    text = text.replace(/^((hey|hi|ok|okay) )?(jarvis )?((can|could|will) you )?(please )?/, "")
+               .replace(/ (please|for me|now|jarvis)$/, "");
+    const m = text.match(/^(?:open|launch|start|go to) (?:the )?(.+?)(?: app| website)?$/)
+        || text.match(/^(.+?) (?:kholo|khol do|kholiye|kholi do|खोलो|खोल दो|ખોલો)$/);
+    return m && Object.prototype.hasOwnProperty.call(JARVIS_SITES, m[1]) ? JARVIS_SITES[m[1]] : null;
+}
+
+// Try a new tab. Browsers often block that after a voice command (there was
+// no click), so fall back to this tab, which is never blocked.
+function openJarvisSite(url){
+    if(window.stopJarvisConversation) window.stopJarvisConversation();
+    const micBtn = document.getElementById("voiceMicBtn");
+    if(micBtn) micBtn.style.display = "";
+    const tab = window.open(url, "_blank");
+    if(tab) tab.opener = null;
+    else window.location.assign(url);
+}
+
+// If the mic is already allowed, opening Jarvis starts listening by itself.
+(function initJarvisAutoListen(){
+    const view = document.getElementById("voiceView");
+    if(!view || !navigator.permissions) return;
+    let wasOpen = false;
+    const isOpen = () => view.getClientRects().length > 0;
+    async function start(){
+        try{
+            const status = await navigator.permissions.query({ name: "microphone" });
+            const btn = document.getElementById("voiceMicBtn");
+            if(status.state !== "granted" || !isOpen() || !btn || btn.style.display === "none") return;
+            jarvisMicGranted = true;
+            document.getElementById("jarvisPermissionGate").style.display = "none";
+            document.getElementById("jarvisInterface").style.display = "";
+            btn.click();
+        }catch{ /* browser can't report mic permission: the button still works */ }
+    }
+    function check(){
+        const open = isOpen();
+        if(open && !wasOpen) setTimeout(start, 300);
+        wasOpen = open;
+    }
+    new MutationObserver(check).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["style", "class", "hidden"] });
+    // Coming back to Zyntra after a site opened: listen again.
+    document.addEventListener("visibilitychange", () => { if(!document.hidden && isOpen()) setTimeout(start, 300); });
+    window.addEventListener("pageshow", (e) => { if(e.persisted && isOpen()) setTimeout(start, 300); });
+    check();
+})();
+// END: open websites by voice + auto-listen
 
 // ---------- Initial render ----------
 
