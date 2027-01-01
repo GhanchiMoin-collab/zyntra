@@ -1,4 +1,8 @@
 import { getAdminAuth, getAdminDb } from "./_lib/firebaseAdmin.js";
+// START: Phase 1 security
+import { createLimiter, clientKey } from "./_lib/rateLimit.js";
+const shareLimiter = createLimiter({ max: 15, windowMs: 60 * 1000 });
+// END: Phase 1 security
 
 // Share Chat: takes a snapshot of the current conversation and makes it
 // viewable via a public read-only link — like ChatGPT's "Share" button.
@@ -186,6 +190,12 @@ async function handleDelete(req, res) {
 }
 
 export default async function handler(req, res) {
+  // START: Phase 1 security
+  if (req.method === "POST") {
+    const gate = shareLimiter.hit(clientKey(req));
+    if (!gate.ok) { res.setHeader("Retry-After", String(gate.retryAfterSec)); return res.status(429).json({ error: "Too many requests. Please wait a minute." }); }
+  }
+  // END: Phase 1 security
   try {
     if (req.method === "POST") return await handleCreate(req, res);
     if (req.method === "DELETE") return await handleDelete(req, res);
