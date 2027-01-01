@@ -11597,3 +11597,22 @@ button .zi,a .zi{margin-right:.05em}
 @keyframes zj-spin{to{rotate:360deg}}
 @media(prefers-reduced-motion:reduce){#voiceView .jarvis-page-icon,#voiceView .jarvis-page-icon::before,#voiceView .jarvis-page-icon::after,#zMode{animation:none}}
 /* ===== ZYNTRA MODES + JARVIS END ===== */
+
+/* START: Phase 5 mobile, accessibility and motion */
+:where(button, a[href], input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid #a78bfa !important; outline-offset: 2px; }
+.ak-box input[type="file"] { display: block; max-width: 100%; margin-top: 6px; }
+.ak-box p, #elList p { overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  .persona-pill, .ak-box button { min-width: 44px; min-height: 40px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* opacity only: a transform here would move fixed elements inside a page */
+  [id$="View"] { animation: zy-page-in .25s ease-out; }
+  button { transition: filter .15s ease; }
+  button:active:not(:disabled) { filter: brightness(1.25); }
+  @keyframes zy-page-in { from { opacity: 0; } to { opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+/* END: Phase 5 */
