@@ -10,6 +10,7 @@ import { groqKey, withUserKey } from "./_lib/groqKey.js";
 // MediaRecorder to Groq without extra multipart handling on the client.
 
 import { createLimiter, clientKey } from "./_lib/rateLimit.js";
+import { underDailyCap } from "./_lib/dailyCap.js";
 
 export const config = { api: { bodyParser: false } };
 
@@ -34,6 +35,9 @@ async function handler(req, res) {
 
   const gate = limiter.hit(clientKey(req));
   if (!gate.ok) { res.setHeader('Retry-After', String(gate.retryAfterSec)); return res.status(429).json({ error: 'Too many voice requests. Please wait a moment.' }); }
+  // START: Phase 1 security
+  if (!(await underDailyCap("stt", clientKey(req), 600))) return res.status(429).json({ error: "Daily voice limit reached. Try again tomorrow." });
+  // END: Phase 1 security
   const ct = String(req.headers['content-type'] || '');
   if (ct && !/^(audio\/|video\/webm|application\/octet-stream)/i.test(ct)) return res.status(415).json({ error: 'Unsupported audio type.' });
 
