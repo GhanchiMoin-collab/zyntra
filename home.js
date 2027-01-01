@@ -282,3 +282,26 @@
   };
 })();
 // END: Phase 4 error logging
+
+// START: Phase 5 accessibility names
+// Gives screen readers a name for controls that only show a switch or an emoji.
+(function(){
+  const label = (el, text) => { if (el && text && !el.hasAttribute("aria-label")) el.setAttribute("aria-label", text.trim().replace(/\s+/g, " ").slice(0, 80)); };
+  label(document.getElementById("settingsAutoScrollToggle"), "Auto-scroll");
+  label(document.getElementById("settingsSoundToggle"), "Sound");
+  label(document.getElementById("settingsDesktopNotifToggle"), "Desktop notifications");
+  document.querySelectorAll("button").forEach((b) => {
+    const words = /[\p{L}\p{N}]/u.test(b.textContent);
+    if (!words && b.title) label(b, b.title);
+  });
+  label(document.getElementById("personaPillBtn"), "Choose a persona");
+  label(document.getElementById("hamburgerBtn"), "Open menu");
+  label(document.getElementById("sidebarCloseBtn"), "Close menu");
+  label(document.getElementById("gateGoogleBtn"), "Continue with Google");
+  label(document.getElementById("gateMicrosoftBtn"), "Continue with Microsoft");
+  document.querySelectorAll('button[id$="Close"]').forEach((b) => label(b, "Close"));
+  label(document.getElementById("notifBellBtn"), "Notifications");
+  document.getElementById("akStatus")?.setAttribute("aria-live", "polite");
+  document.getElementById("bkStatus")?.setAttribute("aria-live", "polite");
+})();
+// END: Phase 5 accessibility names
