@@ -1,5 +1,6 @@
 import { getAdminDb } from "./firebaseAdmin.js";
 import { signState } from "./oauthState.js";
+import { protect, reveal } from "./tokenBox.js"; // Phase 2 security
 
 // Trello's auth model predates OAuth2 — there's no client secret, and no
 // authorization code to exchange. The "key" is public (like a client id),
@@ -43,17 +44,17 @@ export async function exchangeCodeForToken(code) {
 
 export async function saveTrelloTokens(uid, tokenData) {
   const db = getAdminDb();
-  await db.collection("trello_oauth_tokens").doc(uid).set({
+  await db.collection("trello_oauth_tokens").doc(uid).set(protect(uid, {
     access_token: tokenData.access_token,
     username: tokenData.username || null,
     connectedAt: new Date().toISOString()
-  }, { merge: true });
+  }), { merge: true }); // tokens stored encrypted
 }
 
 export async function getStoredTrelloTokens(uid) {
   const db = getAdminDb();
   const snap = await db.collection("trello_oauth_tokens").doc(uid).get();
-  return snap.exists ? snap.data() : null;
+  return snap.exists ? reveal(uid, snap) : null;
 }
 
 export async function deleteStoredTrelloTokens(uid) {
