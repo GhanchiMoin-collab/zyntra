@@ -274,10 +274,10 @@ function buildImageBlockHTML(image){
     return `
         <div class="ai-image-block">
             <div class="generated-img-wrap${isCroppedImageUrl(image.url) ? ' zc' : ''}">
-                <img class="generated-img" src="${image.url}" alt="${escapeAttr(image.alt)}">
+                <img class="generated-img" src="${safeUrl(image.url)}" alt="${escapeAttr(image.alt)}">
             </div>
             <div class="ai-image-actions">
-                <button class="copy-btn ai-image-download" data-url="${image.url}">⬇ Download</button>
+                <button class="copy-btn ai-image-download" data-url="${safeUrl(image.url)}">⬇ Download</button>
             </div>
         </div>
     `;
@@ -1041,17 +1041,24 @@ document.addEventListener("click", (e) => {
 // Turns markdown links [text](url) and bare https:// URLs into real,
 // clickable <a> tags. Runs on already HTML-escaped text, so it's safe to
 // insert raw <a> markup without re-escaping it.
+// START: Phase 2 security
+// Keeps an address from ending its quoted HTML attribute.
+function safeUrl(url){
+    return String(url == null ? "" : url).replace(/["'`<>]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+}
+// END: Phase 2 security
+
 function linkifyText(escapedText){
     let out = escapedText.replace(
         /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-        (m, label, url) => `<a href="${url}" target="_blank" rel="noopener noreferrer" class="ai-link">${label}</a>`
+        (m, label, url) => `<a href="${safeUrl(url)}" target="_blank" rel="noopener noreferrer" class="ai-link">${label}</a>`
     );
     // Bare URLs — only ones not already sitting inside an href="" we just
     // added (those are preceded by a quote or ">", neither of which this
     // pattern's required leading context [\s(] matches).
     out = out.replace(
         /(^|[\s(])(https?:\/\/[^\s<]+[^\s<.,;:'")\]])/g,
-        (m, pre, url) => `${pre}<a href="${url}" target="_blank" rel="noopener noreferrer" class="ai-link">${url}</a>`
+        (m, pre, url) => `${pre}<a href="${safeUrl(url)}" target="_blank" rel="noopener noreferrer" class="ai-link">${url}</a>`
     );
     return out;
 }
@@ -1406,11 +1413,11 @@ function toggleSourcePreview(chipEl, src){
     card.innerHTML = `
         <div class="source-preview-head">
             <img src="${faviconUrl(src.url)}" alt="" loading="lazy">
-            <span class="source-preview-host">${hostFromUrl(src.url)}</span>
+            <span class="source-preview-host">${escapeHtmlText(hostFromUrl(src.url))}</span>
         </div>
-        <p class="source-preview-title">${src.title || hostFromUrl(src.url)}</p>
-        ${src.snippet ? `<p class="source-preview-snippet">${src.snippet}</p>` : ""}
-        <a href="${src.url}" target="_blank" rel="noopener noreferrer" class="source-preview-open">Open ↗</a>
+        <p class="source-preview-title">${escapeHtmlText(src.title || hostFromUrl(src.url))}</p>
+        ${src.snippet ? `<p class="source-preview-snippet">${escapeHtmlText(src.snippet)}</p>` : ""}
+        <a href="${/^https?:\/\//i.test(src.url) ? safeUrl(src.url) : "#"}" target="_blank" rel="noopener noreferrer" class="source-preview-open">Open ↗</a>
     `;
 
     const rect = chipEl.getBoundingClientRect();
@@ -7934,11 +7941,11 @@ function renderNotifPanel(){
     list.innerHTML = "";
     notifs.forEach(n => {
         const row = document.createElement(n.link ? "a" : "div");
-        if(n.link) row.href = n.link;
+        if(n.link && /^\/(?!\/)/.test(n.link)) row.href = n.link; // Phase 2 security: own pages only
         row.className = "notif-row" + (n.read ? "" : " unread");
         row.innerHTML = `
-            <p class="notif-row-title">${n.title || "Notification"}</p>
-            <p class="notif-row-message">${n.message || ""}</p>
+            <p class="notif-row-title">${escapeHtmlText(n.title || "Notification")}</p>
+            <p class="notif-row-message">${escapeHtmlText(n.message || "")}</p>
         `;
         row.addEventListener("click", () => {
             if(!n.read){
