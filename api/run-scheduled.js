@@ -136,7 +136,13 @@ export default async function handler(req, res) {
   // public POST) can trigger task runs. Requires a CRON_SECRET env var
   // set in the Vercel project (any random string works).
   const authHeader = req.headers.authorization || "";
-  if (process.env.CRON_SECRET && authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  // START: Phase 1 security - refuse everyone if the secret is not set
+  if (!process.env.CRON_SECRET) {
+    console.error("run-scheduled: CRON_SECRET is not set, refusing to run.");
+    return res.status(503).json({ error: "Scheduled tasks are not set up." });
+  }
+  // END: Phase 1 security
+  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
