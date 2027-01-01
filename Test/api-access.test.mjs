@@ -77,3 +77,19 @@ export const PROVIDERS = { google: { getConsentUrl: (uid) => "https://x.test/aut
   const own = await run(callback, { query: { code: "c", state }, headers: { host: "z.test", cookie } });
   assert.match(own.url, /google_connected=1/); assert.deepEqual(globalThis.saved, ["bob"]);
 });
+
+test("own-key usage is counted per account", async () => {
+  process.env.API_KEY_SECRET = "test-secret";
+  globalThis.fakeDb.runTransaction = async (fn) => fn({ get: (ref) => ref.get(), update: (ref, v) => ref.update(v) });
+  const keys = await import(pathToFileURL(path.join(tmp, "api/_lib/groqKey.js")).href);
+  data.set("userApiKeys/alice", { enc: keys.seal("gsk_alice", "alice"), last4: "lice", enabled: true });
+  const handler = keys.withUserKey(async (req, res) => { assert.equal(keys.groqKey(), "gsk_alice"); return res.status(req.query.fail ? 502 : 200).json({}); });
+  for (const query of [{}, {}, { fail: 1 }]) await call(handler_(handler), { query });
+  const status = async (as) => (await call(keys.manageKey, { as, body: { groqKey: { op: "status" } } })).body;
+  assert.deepEqual((await status("alice")).usage, { ok: 2, fail: 1, byFeature: { chat: 3 } });
+  assert.deepEqual((await status("bob")).usage, { ok: 0, fail: 0, byFeature: {} });
+});
+// adds the sign-in token and address the real request would carry
+function handler_(wrapped) {
+  return (req, res) => { res.statusCode = 200; const status = res.status; res.status = function (c) { this.statusCode = c; return status.call(this, c); }; req.headers["x-zyntra-token"] = "alice"; req.url = "/api/chat"; return wrapped(req, res); };
+}
