@@ -1,4 +1,5 @@
 import { verifyState } from "../_lib/oauthState.js";
+import { startedHere } from "../_lib/oauthBind.js"; // Phase 2 security
 import { PROVIDERS } from "../_lib/oauthProviders.js";
 import { getAdminAuth } from "../_lib/firebaseAdmin.js";
 
@@ -23,6 +24,12 @@ export default async function handler(req, res) {
     console.error("oauth-callback state error:", err);
     return res.redirect(302, `${appOrigin}/?oauth_error=${encodeURIComponent(err.message || "invalid_state")}`);
   }
+
+  // START: Phase 2 security
+  if (!startedHere(req, provider, String(state))) {
+    return res.redirect(302, `${appOrigin}/?${provider}_error=${encodeURIComponent("Please start the connection again from Zyntra, in this same browser.")}`);
+  }
+  // END: Phase 2 security
 
   if (providerError) {
     return res.redirect(302, `${appOrigin}/?${provider}_error=${encodeURIComponent(String(providerError))}`);
