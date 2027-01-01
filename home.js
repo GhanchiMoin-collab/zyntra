@@ -62,6 +62,13 @@
   function show(d){
     $("akStatus").textContent = d.error || (d.enabled ? `Using My API (key ending ${d.last4})` : d.saved ? `Using Zyntra API. Your key ending ${d.last4} is saved but off.` : "Using Zyntra API");
     if (!d.error) { $("akMine").checked = d.enabled; $("akMine").disabled = !d.saved; }
+    // START: Phase 3 usage tracking
+    let line = $("akUsage");
+    if (!line) { line = document.createElement("p"); line.id = "akUsage"; $("akStatus").after(line); }
+    const u = d.usage;
+    const parts = u ? Object.entries(u.byFeature).map(([name, n]) => `${({ chat: "Chat", speak: "Voice replies", transcribe: "Speech to text" })[name] || "Other"} ${n}`) : [];
+    line.textContent = d.saved && u ? `Your key, last 30 days: ${u.ok} successful, ${u.fail} failed${parts.length ? ` (${parts.join(", ")})` : ""}.` : "";
+    // END: Phase 3 usage tracking
   }
   $("akSave").onclick = () => { const key = $("akKey").value; $("akKey").value = ""; call({ op: "save", key, adult: $("akAdult").checked }); };
   $("akMine").onchange = () => call({ op: "mode", enabled: $("akMine").checked });
