@@ -1,5 +1,6 @@
 import { getAdminDb } from "./firebaseAdmin.js";
 import { signState } from "./oauthState.js";
+import { protect, reveal } from "./tokenBox.js"; // Phase 2 security
 
 // Microsoft Graph delegated scopes. offline_access is what makes a
 // refresh_token come back at all — without it, the access token expires
@@ -75,19 +76,19 @@ export async function refreshAccessToken(refresh_token) {
 export async function saveOutlookTokens(uid, tokenData, email) {
   const db = getAdminDb();
   const now = Date.now();
-  await db.collection("outlook_oauth_tokens").doc(uid).set({
+  await db.collection("outlook_oauth_tokens").doc(uid).set(protect(uid, {
     access_token: tokenData.access_token,
     refresh_token: tokenData.refresh_token || null,
     expiresAt: tokenData.expires_in ? now + tokenData.expires_in * 1000 : null,
     email: email || null,
     connectedAt: new Date().toISOString()
-  }, { merge: true });
+  }), { merge: true }); // tokens stored encrypted
 }
 
 export async function getStoredOutlookTokens(uid) {
   const db = getAdminDb();
   const snap = await db.collection("outlook_oauth_tokens").doc(uid).get();
-  return snap.exists ? snap.data() : null;
+  return snap.exists ? reveal(uid, snap) : null;
 }
 
 export async function deleteStoredOutlookTokens(uid) {
