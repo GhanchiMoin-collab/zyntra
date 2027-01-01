@@ -1,5 +1,6 @@
 // ZYNTRA SCREEN CONTROL: looks at one screenshot and suggests ONE next step. Served through /api/chat.
 import { createLimiter, clientKey } from "./rateLimit.js";
+import { underDailyCap } from "./dailyCap.js"; // Phase 2 security
 const limiter = createLimiter({ max: 30, windowMs: 600000 });
 const SYSTEM = `You control a Windows PC one step at a time from a screenshot.
 Reply with ONLY one JSON object: {"action":"click|double_click|right_click|type|key|scroll|done","x":0-1000,"y":0-1000,"text":"","key":"enter|tab|escape|backspace|up|down|left|right|ctrl+a|ctrl+c|ctrl+v|ctrl+s|ctrl+t|ctrl+l","amount":-5 to 5,"say":"short plain sentence about this step"}
@@ -10,6 +11,9 @@ export default async function handleScreen(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   const hit = limiter.hit(clientKey(req));
   if (!hit.ok) return res.status(429).json({ error: "Too many screen steps. Wait a few minutes." });
+  // START: Phase 2 security - this endpoint needs no sign-in, so cap it per day
+  if (!(await underDailyCap("screen", clientKey(req), 300))) return res.status(429).json({ error: "Daily screen step limit reached. Try again tomorrow." });
+  // END: Phase 2 security
   const { image, elements, window: title, task, history, guide } = req.body.screen || {};
   const list = !image && Array.isArray(elements) ? JSON.stringify(elements.slice(0, 80).map((e) => ({ id: e.id, type: String(e.type).slice(0, 20), name: String(e.name).slice(0, 60) }))) : "";
   const goodImage = typeof image === "string" && image.startsWith("data:image/jpeg;base64,") && image.length <= 3000000;
