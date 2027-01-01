@@ -2,7 +2,7 @@
 // Reads the database a page at a time for the owner's encrypted backup, and
 // puts back records that are missing. It never overwrites. In _lib, so it is
 // not a Vercel function. Only api/payment.js calls it, after the admin check.
-const SKIP = new Set(["rateLimits", "voiceUsage"]); // short-lived counters
+const SKIP = new Set(["rateLimits", "voiceUsage", "errorLog"]); // short-lived counters and logs
 const PAGE_BYTES = 2500000; // stays under Vercel's response size limit
 
 function pack(v) {
