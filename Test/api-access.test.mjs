@@ -55,3 +55,25 @@ test("only the owner can invite to a project", async () => {
   data.get("projects/p1").members.push("bob");
   assert.equal((await call(shareProject, { as: "bob", body: { projectId: "p1", email: "eve@x.com" } })).code, 403);
 });
+
+test("a connect link only works in the browser that started it", async () => {
+  process.env.OAUTH_STATE_SECRET = "test-secret";
+  globalThis.saved = [];
+  fs.writeFileSync(path.join(tmp, "api/_lib/oauthProviders.js"), `
+import { signState } from "./oauthState.js";
+export const PROVIDERS = { google: { getConsentUrl: (uid) => "https://x.test/auth?state=" + signState("google", uid), handleCallback: async (code, req, uid) => globalThis.saved.push(uid) } };
+`);
+  const manage = await load("auth/oauth-manage.js"), callback = await load("auth/oauth-callback.js");
+  const run = async (handler, req) => {
+    const res = { headers: {}, code: 200, body: null, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; }, end() { return this; }, redirect(c, url) { this.code = c; this.url = url; return this; } };
+    await handler(req, res); return res;
+  };
+  const start = await run(manage, { method: "GET", query: { action: "start", provider: "google" }, headers: { authorization: "Bearer bob" } });
+  const state = new URL(start.body.url).searchParams.get("state");
+  const cookie = start.headers["Set-Cookie"].split(";")[0];
+  // victim opens bob's link: no cookie, so nothing is saved
+  const victim = await run(callback, { query: { code: "c", state }, headers: { host: "z.test" } });
+  assert.match(victim.url, /google_error=/); assert.deepEqual(globalThis.saved, []);
+  const own = await run(callback, { query: { code: "c", state }, headers: { host: "z.test", cookie } });
+  assert.match(own.url, /google_connected=1/); assert.deepEqual(globalThis.saved, ["bob"]);
+});
