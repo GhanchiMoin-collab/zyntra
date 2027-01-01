@@ -4,11 +4,40 @@ service cloud.firestore {
     match /users/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
-    // Google OAuth refresh tokens live here. They're written and read
-    // ONLY by the backend via the Firebase Admin SDK, which bypasses
-    // these rules entirely — this explicit deny makes sure no client,
-    // including the token's own owner, can ever read or write them
-    // directly through the app.
+
+    // Your plan. The app only ever READS it; it's written only by the
+    // backend (Admin SDK) after a verified payment, so nobody can give
+    // themselves a paid plan from the browser.
+    match /billing/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    // Projects (can be shared): visible to the people in `members`.
+    match /projects/{projectId} {
+      // You can only create a project owned by you, with only you in it.
+      // (Other people are added later by the backend when you invite them.)
+      allow create: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.members == [request.auth.uid];
+
+      allow read: if request.auth != null
+        && request.auth.uid in resource.data.members;
+
+      // Members can edit the project's content, but nobody from the browser
+      // can change who owns it or who is in it.
+      allow update: if request.auth != null
+        && request.auth.uid in resource.data.members
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.members == resource.data.members;
+
+      allow delete: if request.auth != null
+        && request.auth.uid == resource.data.ownerId;
+    }
+
+    // Google / GitHub OAuth refresh tokens live here. They're written and
+    // read ONLY by the backend (Admin SDK), which bypasses these rules.
+    // This explicit deny makes sure no client can touch them directly.
     match /oauth_tokens/{userId} {
       allow read, write: if false;
     }
