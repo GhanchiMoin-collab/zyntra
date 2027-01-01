@@ -2,6 +2,7 @@ import { getAdminAuth, getAdminDb, arrayRemove, increment } from "./_lib/firebas
 import { purgeMomentsUser } from "./_lib/momentsPurge.js";
 import { getMomentsBucket } from "./_lib/momentsStorage.js";
 import { effectivePlan, computeNextPlan, PLAN_DURATION_MS } from "./_lib/plan.js";
+import { backupPage, restoreDocs } from "./_lib/backup.js"; // Phase 4 backups
 
 // Razorpay integration for plan upgrades. Combined into one action-based
 // endpoint (?action=create-order | verify) so this stays a single Vercel
@@ -634,6 +635,19 @@ async function handleAdminStats(req, res) {
   return res.status(200).json(data);
 }
 
+// START: Phase 4 backups
+async function handleBackup(req, res, restoring) {
+  const uid = await requireUser(req);
+  if (!adminUids().includes(uid)) return res.status(403).json({ error: "Not authorized." });
+  if (!restoring) return res.status(200).json(await backupPage(getAdminDb(), req.body || {}));
+  // Restoring can bring back deleted data, so it stays off unless switched on in Vercel.
+  if (process.env.ALLOW_RESTORE !== "yes") return res.status(403).json({ error: "Restore is switched off. Set ALLOW_RESTORE to yes in Vercel first." });
+  const docs = req.body?.docs;
+  if (!Array.isArray(docs) || docs.length > 200) return res.status(400).json({ error: "Bad request." });
+  return res.status(200).json(await restoreDocs(getAdminDb(), docs));
+}
+// END: Phase 4 backups
+
 // ================= Delete account (everything, not just the login) =================
 // Removes the person's data from every place Zyntra keeps it, THEN deletes
 // their sign-in record. If any step fails the sign-in record is kept and the
@@ -758,6 +772,7 @@ export default async function handler(req, res) {
 
   try {
     if (action === "webhook") return await handleWebhook(req, res); // Phase 2 security
+    if (action === "backup" || action === "restore") return await handleBackup(req, res, action === "restore"); // Phase 4 backups
     if (action === "create-order") return await handleCreateOrder(req, res);
     if (action === "verify") return await handleVerify(req, res);
     if (action === "get-referral-info") return await handleGetReferralInfo(req, res);
