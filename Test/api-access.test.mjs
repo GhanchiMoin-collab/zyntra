@@ -167,3 +167,15 @@ test("connected-app tokens are stored encrypted and old ones are upgraded", asyn
   assert.ok(!JSON.stringify(stored).includes("old-"));
   assert.equal((await reveal("alice", snap())).refresh_token, "old-refresh");
 });
+
+test("error reports are scrubbed, counted and owner-only", async () => {
+  process.env.ADMIN_UID = "alice";
+  const payment = await load("payment.js");
+  globalThis.fakeDb.runTransaction = async (fn) => fn({ get: (ref) => ref.get(), set: (ref, v) => ref.set(v) });
+  const body = { message: "boom for me@x.com with gsk_abcdefghijklmnop at /p?token=1", where: "/script.js:5", page: "/chat" };
+  for (let i = 0; i < 2; i++) await call((req, res) => payment({ ...req, headers: { "user-agent": "UA" } }, res), { query: { action: "log-error" }, body });
+  const [row] = [...data].filter(([k]) => k.startsWith("errorLog/")).map(([, v]) => v);
+  assert.equal(row.count, 2);
+  assert.ok(!/me@x|gsk_|token=1/.test(row.message), row.message);
+  assert.equal((await call(payment, { as: "bob", query: { action: "errors" } })).code, 403);
+});
