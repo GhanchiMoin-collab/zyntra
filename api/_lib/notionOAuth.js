@@ -1,5 +1,6 @@
 import { getAdminDb } from "./firebaseAdmin.js";
 import { signState } from "./oauthState.js";
+import { protect, reveal } from "./tokenBox.js"; // Phase 2 security
 
 function clientId() { return process.env.NOTION_CLIENT_ID?.trim(); }
 function clientSecret() { return process.env.NOTION_CLIENT_SECRET?.trim(); }
@@ -48,19 +49,19 @@ export async function exchangeCodeForToken(code, req) {
 
 export async function saveNotionTokens(uid, tokenData) {
   const db = getAdminDb();
-  await db.collection("notion_oauth_tokens").doc(uid).set({
+  await db.collection("notion_oauth_tokens").doc(uid).set(protect(uid, {
     access_token: tokenData.access_token,
     workspace_id: tokenData.workspace_id || null,
     workspace_name: tokenData.workspace_name || null,
     bot_id: tokenData.bot_id || null,
     connectedAt: new Date().toISOString()
-  }, { merge: true });
+  }), { merge: true }); // tokens stored encrypted
 }
 
 export async function getStoredNotionTokens(uid) {
   const db = getAdminDb();
   const snap = await db.collection("notion_oauth_tokens").doc(uid).get();
-  return snap.exists ? snap.data() : null;
+  return snap.exists ? reveal(uid, snap) : null;
 }
 
 export async function deleteStoredNotionTokens(uid) {
