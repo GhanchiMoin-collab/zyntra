@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { google } from "googleapis";
 import { getAdminDb } from "./firebaseAdmin.js";
 import { signState } from "./oauthState.js";
+import { protect, reveal } from "./tokenBox.js"; // Phase 2 security
 
 // gmail.send lets Zyntra send email AS the user, from their own address.
 // gmail.readonly lets Zyntra search and read the user's existing messages.
@@ -46,7 +47,7 @@ export function getConsentUrl(uid) {
 
 export async function saveTokensForUser(uid, tokens, googleEmail) {
   const db = getAdminDb();
-  await db.collection("oauth_tokens").doc(uid).set({
+  await db.collection("oauth_tokens").doc(uid).set(protect(uid, {
     provider: "google",
     refresh_token: tokens.refresh_token,
     access_token: tokens.access_token,
@@ -54,13 +55,13 @@ export async function saveTokensForUser(uid, tokens, googleEmail) {
     scope: tokens.scope,
     google_email: googleEmail || null,
     connectedAt: new Date().toISOString()
-  }, { merge: true });
+  }), { merge: true }); // tokens stored encrypted
 }
 
 export async function getStoredTokens(uid) {
   const db = getAdminDb();
   const snap = await db.collection("oauth_tokens").doc(uid).get();
-  return snap.exists ? snap.data() : null;
+  return snap.exists ? reveal(uid, snap) : null;
 }
 
 export async function deleteStoredTokens(uid) {
