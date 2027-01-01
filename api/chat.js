@@ -1,4 +1,4 @@
-import { groqKey, withUserKey } from "./_lib/groqKey.js";
+import { groqKey, withUserKey, aiFetch } from "./_lib/groqKey.js";
 import handleScreen from "./_lib/screen.js";
 import { google } from "googleapis";
 import { getAdminAuth, getAdminDb, increment } from "./_lib/firebaseAdmin.js";
@@ -1968,7 +1968,7 @@ Rules:
 
       let response;
       try {
-        response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        response = await aiFetch('https://api.groq.com/openai/v1/chat/completions', {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${groqKey()}`,
@@ -2023,7 +2023,7 @@ Rules:
 
       let response;
       try {
-        response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        response = await aiFetch('https://api.groq.com/openai/v1/chat/completions', {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${groqKey()}`,
@@ -2112,6 +2112,7 @@ Rules:
                 if (tc.id) toolCallsByIndex[idx].id = tc.id;
                 if (tc.function?.name) toolCallsByIndex[idx].function.name += tc.function.name;
                 if (tc.function?.arguments) toolCallsByIndex[idx].function.arguments += tc.function.arguments;
+                if (tc.extra_content) toolCallsByIndex[idx].extra_content = tc.extra_content; // Gemini needs this back
               }
             }
           }
@@ -2419,7 +2420,7 @@ async function callGroqLite(messages) {
 
     let response;
     try {
-      response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      response = await aiFetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${groqKey()}`,
