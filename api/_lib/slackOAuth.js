@@ -1,5 +1,6 @@
 import { getAdminDb } from "./firebaseAdmin.js";
 import { signState } from "./oauthState.js";
+import { protect, reveal } from "./tokenBox.js"; // Phase 2 security
 
 // User Token Scopes — acting as the user, not a bot, matching the pattern
 // used for Gmail/Drive/GitHub. Covers public + private channels, DMs,
@@ -63,20 +64,20 @@ export async function exchangeCodeForToken(code, req) {
 // GitHub's tokens the same way those are isolated from each other.
 export async function saveSlackTokens(uid, tokenData, label) {
   const db = getAdminDb();
-  await db.collection("slack_oauth_tokens").doc(uid).set({
+  await db.collection("slack_oauth_tokens").doc(uid).set(protect(uid, {
     access_token: tokenData.authed_user.access_token,
     scope: tokenData.authed_user.scope || null,
     team_id: tokenData.team?.id || null,
     team_name: tokenData.team?.name || null,
     label: label || null,
     connectedAt: new Date().toISOString()
-  }, { merge: true });
+  }), { merge: true }); // tokens stored encrypted
 }
 
 export async function getStoredSlackTokens(uid) {
   const db = getAdminDb();
   const snap = await db.collection("slack_oauth_tokens").doc(uid).get();
-  return snap.exists ? snap.data() : null;
+  return snap.exists ? reveal(uid, snap) : null;
 }
 
 export async function deleteStoredSlackTokens(uid) {
