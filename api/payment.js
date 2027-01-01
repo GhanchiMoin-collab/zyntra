@@ -259,9 +259,17 @@ async function handleVerify(req, res) {
     return res.status(409).json({ error: "Your payment was received but isn't confirmed yet. If your plan doesn't activate within a few minutes, contact support with your payment ID." });
   }
 
+  const result = await applyPayment(uid, plan, razorpay_order_id, razorpay_payment_id);
+
+  return res.status(200).json({ ok: true, ...result });
+}
+
+// Gives the plan for an already-checked payment. Safe to call twice: the
+// browser and the webhook can both arrive, and only the first one counts.
+async function applyPayment(uid, plan, orderId, paymentId) {
   const db = getAdminDb();
   const billingRef = db.collection("billing").doc(uid);
-  const appliedRef = db.collection("paymentsApplied").doc(razorpay_payment_id);
+  const appliedRef = db.collection("paymentsApplied").doc(paymentId);
 
   // Applying a payment is ONE atomic transaction: the "this payment was used"
   // marker and the plan update commit together or not at all. That gives:
@@ -271,7 +279,7 @@ async function handleVerify(req, res) {
   //  - crash safety: if the function dies before commit, NEITHER write exists,
   //    so retrying simply applies the payment; there is no state where the
   //    payment is marked but the plan wasn't given.
-  const result = await db.runTransaction(async (tx) => {
+  return db.runTransaction(async (tx) => {
     const marker = await tx.get(appliedRef);
     const snap = await tx.get(billingRef);
     const prev = snap.exists ? snap.data() : {};
@@ -287,23 +295,69 @@ async function handleVerify(req, res) {
     const prevHistory = prev.history || [];
     const next = computeNextPlan(prev, plan, nowMs, PLAN_PRICES_INR);
 
-    tx.create(appliedRef, { uid, plan, orderId: razorpay_order_id, at: nowMs });
+    tx.create(appliedRef, { uid, plan, orderId: orderId, at: nowMs });
     tx.set(billingRef, {
       plan: next.plan,
       planExpiresAt: next.planExpiresAt,
       updatedAt: nowMs,
-      lastOrderId: razorpay_order_id,
-      lastPaymentId: razorpay_payment_id,
+      lastOrderId: orderId,
+      lastPaymentId: paymentId,
       // Bounded audit trail — same "small capped array on the doc" pattern
       // already used for notifications, not a full payments subcollection.
       // `plan` = what was PAID FOR (revenue); `appliedAs` says what it did.
-      history: [...prevHistory, { plan, orderId: razorpay_order_id, paymentId: razorpay_payment_id, at: nowMs, appliedAs: next.kind, activePlan: next.plan }].slice(-20)
+      history: [...prevHistory, { plan, orderId: orderId, paymentId: paymentId, at: nowMs, appliedAs: next.kind, activePlan: next.plan }].slice(-20)
     }, { merge: true });
     return { alreadyApplied: false, plan: next.plan, planExpiresAt: next.planExpiresAt, appliedAs: next.kind };
   });
-
-  return res.status(200).json({ ok: true, ...result });
 }
+
+// START: Phase 2 security - Razorpay webhook
+// Activates a plan even if the buyer closed the browser after paying.
+// The signature proves Razorpay sent it; the payment and order are then read
+// back from Razorpay, so nothing in the request body is trusted on its own.
+async function handleWebhook(req, res) {
+  const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  if (!secret) return res.status(503).json({ error: "Webhook is not set up." });
+  const { createHmac, timingSafeEqual } = await import("crypto");
+  // The exact bytes are signed, so req.body must not be touched before this.
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 200000) return res.status(413).json({ error: "Too large." });
+    chunks.push(Buffer.from(chunk));
+  }
+  const raw = Buffer.concat(chunks);
+  if (!raw.length) return res.status(400).json({ error: "Empty body." });
+  const given = Buffer.from(String(req.headers["x-razorpay-signature"] || ""));
+  const wanted = Buffer.from(createHmac("sha256", secret).update(raw).digest("hex"));
+  if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) return res.status(400).json({ error: "Bad signature." });
+
+  const event = JSON.parse(raw.toString("utf8"));
+  const paymentId = event?.payload?.payment?.entity?.id;
+  const ignore = (why) => res.status(200).json({ ok: true, ignored: why });
+  if (event.event !== "payment.captured" || !/^pay_\w+$/.test(paymentId || "")) return ignore("event");
+
+  // A failure to reach Razorpay throws, so Razorpay sends the event again later.
+  const read = async (path) => {
+    const r = await fetch(`https://api.razorpay.com/v1/${path}`, { headers: { "Authorization": razorpayAuthHeader() } });
+    if (!r.ok) throw new Error("Could not read the payment from Razorpay.");
+    return r.json();
+  };
+  const payment = await read(`payments/${paymentId}`);
+  if (!/^order_\w+$/.test(payment.order_id || "")) return ignore("no order");
+  const order = await read(`orders/${payment.order_id}`);
+  const { uid, plan } = order.notes || {};
+  if (!uid || !Object.hasOwn(PLAN_PRICES_INR, plan)) return ignore("not a plan purchase");
+  const paise = PLAN_PRICES_INR[plan] * 100;
+  if (payment.status !== "captured" || (payment.amount_refunded || 0) > 0) return ignore("not captured");
+  if (order.amount !== paise || order.currency !== "INR" || payment.amount !== paise || payment.currency !== "INR") return ignore("amount");
+  try { await getAdminAuth().getUser(uid); }
+  catch (e) { if (e.code === "auth/user-not-found") return ignore("account deleted"); throw e; }
+  const result = await applyPayment(uid, plan, order.id, paymentId);
+  return res.status(200).json({ ok: true, alreadyApplied: result.alreadyApplied });
+}
+// END: Phase 2 security - Razorpay webhook
 
 // ================= Admin dashboard =================
 // Read-only owner stats. SECURITY: the real gate is HERE, server-side —
@@ -703,6 +757,7 @@ export default async function handler(req, res) {
   const action = req.query?.action;
 
   try {
+    if (action === "webhook") return await handleWebhook(req, res); // Phase 2 security
     if (action === "create-order") return await handleCreateOrder(req, res);
     if (action === "verify") return await handleVerify(req, res);
     if (action === "get-referral-info") return await handleGetReferralInfo(req, res);
