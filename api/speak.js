@@ -11,6 +11,7 @@ import { groqKey, withUserKey } from "./_lib/groqKey.js";
 // back into one file before being sent to the client.
 
 import { createLimiter, clientKey } from "./_lib/rateLimit.js";
+import { underDailyCap } from "./_lib/dailyCap.js";
 
 const ORPHEUS_MODEL = "canopylabs/orpheus-v1-english";
 const DEFAULT_VOICE = "autumn";
@@ -124,6 +125,9 @@ async function handler(req, res) {
 
     const gate = limiter.hit(clientKey(req));
     if(!gate.ok){ res.setHeader("Retry-After", String(gate.retryAfterSec)); return res.status(429).json({ error: "Too many requests. Please wait a moment." }); }
+    // START: Phase 1 security
+    if (!(await underDailyCap("tts", clientKey(req), 1500))) return res.status(429).json({ error: "Daily voice limit reached. Try again tomorrow." });
+    // END: Phase 1 security
 
     try{
         const { text, voice } = req.body || {};
