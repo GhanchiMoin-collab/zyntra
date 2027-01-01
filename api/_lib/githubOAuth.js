@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { getAdminDb } from "./firebaseAdmin.js";
 import { signState } from "./oauthState.js";
+import { protect, reveal } from "./tokenBox.js"; // Phase 2 security
 
 // "repo" grants read/write on repos, issues, and pull requests (including
 // private repos the user has access to) — the narrowest single GitHub
@@ -72,7 +73,7 @@ export async function refreshAccessToken(refresh_token) {
 export async function saveGithubTokens(uid, tokenData, githubLogin) {
   const db = getAdminDb();
   const now = Date.now();
-  await db.collection("github_oauth_tokens").doc(uid).set({
+  await db.collection("github_oauth_tokens").doc(uid).set(protect(uid, {
     access_token: tokenData.access_token,
     refresh_token: tokenData.refresh_token || null,
     // Only expiring-token GitHub apps return expires_in; classic tokens
@@ -81,13 +82,13 @@ export async function saveGithubTokens(uid, tokenData, githubLogin) {
     scope: tokenData.scope,
     github_login: githubLogin || null,
     connectedAt: new Date().toISOString()
-  }, { merge: true });
+  }), { merge: true }); // tokens stored encrypted
 }
 
 export async function getStoredGithubTokens(uid) {
   const db = getAdminDb();
   const snap = await db.collection("github_oauth_tokens").doc(uid).get();
-  return snap.exists ? snap.data() : null;
+  return snap.exists ? reveal(uid, snap) : null;
 }
 
 export async function deleteStoredGithubTokens(uid) {
