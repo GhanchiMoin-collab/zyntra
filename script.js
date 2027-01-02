@@ -2201,7 +2201,7 @@ document.getElementById("discoverBtn")?.addEventListener("click", e => {
 async function loadDiscoverList(){
     const list = document.getElementById("discoverList");
     if(!list) return;
-    list.innerHTML = `<p style="text-align:center;color:var(--text-3);padding:40px 0;grid-column:1/-1;">Loading…</p>`;
+    list.innerHTML = zySkeleton(3); // Phase 5C
     try{
         const res = await fetch("/api/share-chat?list=1");
         const data = await res.json();
@@ -2247,7 +2247,7 @@ document.getElementById("mySharesModalClose")?.addEventListener("click", () => {
 async function loadMyShares(){
     const list = document.getElementById("mySharesList");
     if(!list) return;
-    list.innerHTML = `<p style="text-align:center;color:var(--text-3);padding:24px 0;">Loading…</p>`;
+    list.innerHTML = zySkeleton(3); // Phase 5C
     try{
         const idToken = await activeAuth().currentUser.getIdToken();
         const res = await fetch("/api/share-chat?mine=1", {
@@ -5000,7 +5000,7 @@ document.getElementById("navProjects")?.addEventListener("click", async () => {
     navigateToRoute("projects");
     closeSidebarMobile();
     document.getElementById("projectsList").classList.add("is-empty");
-    document.getElementById("projectsList").innerHTML = '<div class="page-empty-state"><div class="page-empty-state-icon">⏳</div><p>Loading projects…</p></div>';
+    document.getElementById("projectsList").innerHTML = zySkeleton(3); // Phase 5C
     await refreshProjectsCache();
     renderProjectsList("");
 });
@@ -5862,7 +5862,7 @@ async function loadSharedChat(id){
     showPageView("share");
     const container = document.getElementById("shareViewMessages");
     const titleEl = document.getElementById("shareViewTitle");
-    container.innerHTML = `<p style="text-align:center;color:var(--text-3);padding:40px 0;">Loading…</p>`;
+    container.innerHTML = zySkeleton(3); // Phase 5C
     try{
         // Same file as the POST that creates a share — one function
         // handles both GET and POST to save a Vercel function slot.
@@ -12053,3 +12053,9 @@ window.ZyntraIcons = { svg, convert, names: Object.keys(ICONS), map: MAP };
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
 // ===== ZYNTRA ICONS END =====
+
+// START: Phase 5C loading placeholders
+function zySkeleton(n){
+    return '<div class="zy-skel-wrap" role="status" aria-label="Loading">' + '<div class="zy-skel"></div>'.repeat(n) + '</div>';
+}
+// END: Phase 5C
