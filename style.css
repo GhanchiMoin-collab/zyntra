@@ -11695,3 +11695,20 @@ body:not(.light-mode) .modal-overlay .modal-box{background:radial-gradient(90% 4
   @keyframes z5-pulse{to{opacity:.45}}
 }
 /* END: Phase 5C */
+
+/* START: Phase 5D tablet, light mode, page transitions */
+@media (min-width:601px) and (max-width:1100px){
+  body .page-view.zx-tool .zx-pagehero{min-height:360px;height:360px}
+  body .page-view.zx-tool .zx-down{display:none}
+}
+body.light-mode .persona-pill,body.light-mode .topbar-avatar{color:#14162e;background:#fff;border:1px solid var(--z5-line);opacity:1}
+body.light-mode .modal-overlay .modal-box{background:#fff}
+body.light-mode .social-signin-btn{background:#fff;color:#14162e;border:1px solid #3b3f8f3d}
+body.light-mode :is(.forgot-password-link,#signupToggleLink){color:#5b34d6!important}
+body.light-mode .guest-meter,body.light-mode .guest-meter *{color:#3f4266}
+@media (prefers-reduced-motion:no-preference){
+  /* opacity only, so fixed elements inside pages do not move */
+  .page-view.active{animation:zy-page-in .32s ease-out}
+  .settings-nav-item,.nav-item{transition:background-color .2s ease}
+}
+/* END: Phase 5D */
