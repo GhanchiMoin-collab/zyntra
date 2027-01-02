@@ -11616,3 +11616,44 @@ button .zi,a .zi{margin-right:.05em}
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 /* END: Phase 5 */
+
+/* START: Phase 5A shared visual system (sign-in, app shell, cards, buttons, settings, pages) */
+:root{--z5-bg:#050a1c;--z5-panel:#0e1430;--z5-line:#8fa2ff2e;--z5-text:#f4f2ff;--z5-glow:#7c5cff;--z5-focus:#67e8f9;--z5-head:"Sora","Inter",system-ui,sans-serif}
+body.light-mode{--z5-bg:#f5f6fd;--z5-panel:#fff;--z5-line:#3b3f8f24;--z5-text:#14162e}
+body{background-color:var(--z5-bg)}
+body :is(.page-view,.modal-box,#chatArea) :is(h1,h2,h3){font-family:var(--z5-head);letter-spacing:-.025em}
+/* app shell */
+body:not(.light-mode) .sidebar{background:#080d24f2;border-right:1px solid var(--z5-line)}
+.sidebar .nav-item{border-radius:12px}
+.sidebar .nav-item.active{background:linear-gradient(90deg,#7c5cff40,#7c5cff0d);box-shadow:inset 0 0 0 1px var(--z5-line)}
+/* cards */
+.prompt-suggestions>*,.about-feature{border-radius:18px;border:1px solid var(--z5-line);background:linear-gradient(160deg,#7c5cff17,transparent 55%),var(--z5-panel)}
+.about-feature{padding:22px}
+.page-view-back-btn{border-radius:99px;border:1px solid var(--z5-line)}
+/* sign-in and dialogs */
+.modal-overlay .modal-box{border:1px solid var(--z5-line);border-radius:26px}
+body:not(.light-mode) .modal-overlay .modal-box{background:radial-gradient(90% 45% at 50% 0,#7c5cff38,transparent),var(--z5-panel)}
+#signinModal .modal-box{text-align:center}
+#signinModal .modal-box::before{content:"";display:block;width:58px;height:58px;margin:0 auto 14px;background:url(/favicon.png) center/contain no-repeat;filter:drop-shadow(0 8px 22px #7c5cffaa)}
+#signinModal .tag{display:none}
+#signinModal .social-signin-btn,#signinModal input,#signinModal #signinSubmit{min-height:48px;border-radius:14px}
+#signinModal .forgot-password-link{align-self:flex-end}
+.settings-nav-item{border-radius:12px;min-height:40px}
+/* feedback: hover, press, focus */
+.modal-box input:focus,.modal-box textarea:focus{border-color:var(--z5-focus);box-shadow:0 0 0 3px #67e8f933}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .prompt-suggestions>*,.about-feature,.social-signin-btn{transition:transform .2s ease,opacity .2s ease}
+  .prompt-suggestions>*:hover,.about-feature:hover,.social-signin-btn:hover{transform:translateY(-3px)}
+}
+/* motion: entrances */
+@media (prefers-reduced-motion:no-preference){
+  .modal-overlay.show .modal-box{animation:z5-rise .32s cubic-bezier(.2,.8,.2,1)}
+  .prompt-suggestions>*{animation:z5-rise .4s both}
+  .prompt-suggestions>*:nth-child(2){animation-delay:.06s}.prompt-suggestions>*:nth-child(3){animation-delay:.12s}.prompt-suggestions>*:nth-child(4){animation-delay:.18s}
+  @supports (animation-timeline:view()){
+    .page-view .about-feature{animation:z5-rise linear both;animation-timeline:view();animation-range:entry 0% entry 60%}
+  }
+  @keyframes z5-rise{from{opacity:0;transform:translateY(16px)}}
+}
+@media (max-width:600px){.about-feature{padding:18px}#signinModal .modal-box{padding:26px 18px}}
+/* END: Phase 5A */
