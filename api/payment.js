@@ -4,6 +4,7 @@ import { getMomentsBucket } from "./_lib/momentsStorage.js";
 import { effectivePlan, computeNextPlan, PLAN_DURATION_MS } from "./_lib/plan.js";
 import { backupPage, restoreDocs } from "./_lib/backup.js"; // Phase 4 backups
 import { recordError, listErrors } from "./_lib/errorLog.js"; // Phase 4 error logging
+import { supportAction } from "./_lib/support.js"; // Phase 6 support
 
 // Razorpay integration for plan upgrades. Combined into one action-based
 // endpoint (?action=create-order | verify) so this stays a single Vercel
@@ -730,6 +731,7 @@ async function handleDeleteAccount(req, res) {
     await deleteByQuery(db, db.collection("reports").where("uid", "==", uid));
   });
   // Shared chat links (also removes them from the public Discover page).
+  await step("support requests", () => deleteByQuery(db, db.collection("supportTickets").where("uid", "==", uid))); // Phase 6
   await step("shared chats", () => deleteByQuery(db, db.collection("sharedChats").where("uid", "==", uid)));
   // Zyntra Moments: channel, videos + files, comments, likes, subscriptions, bug reports, notifications.
   await step("moments", () => purgeMomentsUser({ db, inc: increment, getBucket: () => getMomentsBucket(process.env) }, uid));
@@ -789,6 +791,13 @@ export default async function handler(req, res) {
     if (action === "backup" || action === "restore") return await handleBackup(req, res, action === "restore"); // Phase 4 backups
     if (action === "log-error") return await handleLogError(req, res); // Phase 4 error logging
     if (action === "errors") return await handleErrors(req, res); // Phase 4 error logging
+    // START: Phase 6 support
+    if (typeof action === "string" && action.startsWith("support-")) {
+      const uid = await requireUser(req);
+      const email = action === "support-create" ? (await getAdminAuth().getUser(uid)).email : "";
+      return res.status(200).json(await supportAction(action, { db: getAdminDb(), uid, email, isAdmin: adminUids().includes(uid), body: req.body || {} }));
+    }
+    // END: Phase 6 support
     if (action === "create-order") return await handleCreateOrder(req, res);
     if (action === "verify") return await handleVerify(req, res);
     if (action === "get-referral-info") return await handleGetReferralInfo(req, res);
