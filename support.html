@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Help & Trust — Zyntra AI</title><link rel="icon" href="/favicon.png">
+<style>
+:root{color-scheme:dark}body{margin:0 auto;max-width:720px;padding:24px 18px 60px;background:#050a1c;color:#f4f2ff;font:16px/1.6 system-ui,sans-serif}
+a{color:#b9a8ff}h2{margin-top:40px;border-bottom:1px solid #8fa2ff2e;padding-bottom:8px}
+details,.card,form{background:#0e1430;border:1px solid #8fa2ff2e;border-radius:14px;padding:12px 16px;margin:10px 0}
+summary{cursor:pointer;font-weight:600}
+input,select,textarea,button{font:inherit;box-sizing:border-box;width:100%;margin:6px 0;padding:11px;border-radius:10px;border:1px solid #8fa2ff55;background:#050a1c;color:inherit}
+button{background:#6e4cf0;border:0;cursor:pointer;font-weight:600}.card p{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+</style></head><body>
+<a href="/">← Back to Zyntra AI</a><h1>Help &amp; Trust</h1>
+<h2>Help center</h2>
+<details><summary>I can’t sign in</summary>Try Google, Microsoft, or email and password. For email, use “Forgot password?” on the sign-in box.</details>
+<details><summary>I reached my message limit</summary>Limits reset each month. Open Upgrade plan from your account menu to see the plans.</details>
+<details><summary>Jarvis can’t hear me</summary>Allow the microphone for this site in your browser settings, then reload.</details>
+<details><summary>How do I delete my data?</summary>Use Settings → Data Controls to clear chats and memory, or delete your whole account from Settings.</details>
+<h2>Contact support</h2>
+<p id="state" role="status">Checking sign-in…</p>
+<form id="f" hidden><label>Type<select name="type"><option value="question">Question</option><option value="bug">Bug report</option><option value="feature">Feature request</option><option value="feedback">Feedback</option><option value="security">Security problem</option></select></label>
+<label>Subject<input name="subject" maxlength="120" required></label>
+<label>Message (never include passwords or API keys)<textarea name="message" rows="5" maxlength="4000" required></textarea></label><button>Send request</button></form>
+<h2>My requests</h2><div id="mine">Sign in to see your requests.</div>
+<div id="adminBox" hidden><h2>Admin: all requests</h2><div id="all"></div></div>
+<h2>Trust Center</h2>
+<details><summary>Security</summary>Connections use HTTPS, and connected-app tokens and your own API keys are stored on the server. No system is perfectly secure. Zyntra has no independent security certification.</details>
+<details><summary>Privacy and terms</summary>Read the <a href="/privacy">Privacy policy</a> and <a href="/terms.html">Terms of Use</a>.</details>
+<details><summary>Providers</summary>Vercel (hosting), Google Firebase (sign-in and database), Groq (AI and voice), Tavily (web search), Pollinations (images), Razorpay (payments). Connected apps and your own API key add the companies you choose.</details>
+<details><summary>Service status</summary>There is no live status monitor yet. If something is down, send a bug report.</details>
+<details><summary>Report a vulnerability</summary>Choose “Security problem” above (or use the Contact page if you can’t sign in). Give steps to reproduce, don’t access other people’s data, and allow time for a fix before sharing details.</details>
+<script src="https://www.gstatic.com/firebasejs/12.17.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.17.0/firebase-auth-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyAWuJOkwON5KLALez5_p4rQYA7vNoGgjvM",authDomain:"zyntra-98cad.firebaseapp.com",projectId:"zyntra-98cad",appId:"1:960720019638:web:3f672e5d103386ed858617"});
+const $=id=>document.getElementById(id), S=["Received","Investigating","In Progress","Waiting","Resolved","Closed"];
+async function api(action,body={}){
+  const r=await fetch("/api/payment?action="+action,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await firebase.auth().currentUser.getIdToken()},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error(d.error||"Request failed."); return d;
+}
+const el=(tag,text)=>{const e=document.createElement(tag); if(text) e.textContent=text; return e;}; // textContent only: ticket text is untrusted
+function card(t,admin){
+  const c=el("div"); c.className="card";
+  c.append(el("strong",t.subject),el("p",`${t.type} · ${t.status} · ${new Date(t.createdAt).toLocaleDateString()}${admin?" · "+(t.email||t.uid):""}`),el("p",t.message));
+  if(!admin){ if(t.reply) c.append(el("p","Reply: "+t.reply)); return c; }
+  const sel=el("select"); S.forEach(s=>sel.add(new Option(s))); sel.value=t.status;
+  const rep=el("textarea"); rep.value=t.reply||""; rep.setAttribute("aria-label","Reply");
+  const b=el("button","Save"); b.onclick=async()=>{b.disabled=true; try{await api("support-admin-update",{id:t.id,status:sel.value,reply:rep.value}); b.textContent="Saved";}catch(e){b.textContent=e.message;} b.disabled=false;};
+  c.append(sel,rep,b); return c;
+}
+async function show(action,box,admin){
+  try{const {tickets}=await api(action); box.replaceChildren(...(tickets.length?tickets.map(t=>card(t,admin)):[el("p","No requests yet.")]));}
+  catch(e){box.textContent=e.message;}
+}
+firebase.auth().onAuthStateChanged(async u=>{
+  $("f").hidden=!u; $("state").textContent=u?"":"Sign in on Zyntra AI first, then come back here. Without an account, use the Contact page.";
+  if(!u) return;
+  show("support-list",$("mine"));
+  const a=await api("admin-check").catch(()=>({})); if(a.admin){$("adminBox").hidden=false; show("support-admin-list",$("all"),true);}
+});
+$("f").onsubmit=async e=>{
+  e.preventDefault(); const b=e.target.querySelector("button"); b.disabled=true;
+  try{await api("support-create",Object.fromEntries(new FormData(e.target))); e.target.reset(); $("state").textContent="Sent. You can follow its status below."; show("support-list",$("mine"));}
+  catch(err){$("state").textContent=err.message;}
+  b.disabled=false;
+};
+</script></body></html>
