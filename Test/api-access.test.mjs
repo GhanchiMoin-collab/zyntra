@@ -179,3 +179,4 @@ test("error reports are scrubbed, counted and owner-only", async () => {
   assert.ok(!/me@x|gsk_|token=1/.test(row.message), row.message);
   assert.equal((await call(payment, { as: "bob", query: { action: "errors" } })).code, 403);
 });
+import "./support.test.mjs"; // Phase 6
