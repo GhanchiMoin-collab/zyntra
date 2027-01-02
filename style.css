@@ -11676,3 +11676,22 @@ body:not(.light-mode) .modal-overlay .modal-box{background:radial-gradient(90% 4
 @media (hover:hover) and (prefers-reduced-motion:no-preference){.pricing-card{transition:transform .2s ease}.pricing-card:hover{transform:translateY(-4px)}}
 @media (prefers-reduced-motion:no-preference){.settings-panel,.profile-view-box>*{animation:z5-rise .3s both}}
 /* END: Phase 5B */
+
+/* START: Phase 5C list pages, loading placeholders, completion feedback */
+.discover-card,.project-card,.plugin-row,.mo-card,.mo-panel{border:1px solid var(--z5-line);border-radius:18px}
+.plugin-row{margin-bottom:8px}
+.page-view-title{font-size:clamp(26px,4vw,36px)}
+.page-view-header{padding-bottom:14px;border-bottom:1px solid var(--z5-line);margin-bottom:14px}
+.zy-skel-wrap{grid-column:1/-1;width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.zy-skel{height:104px;border-radius:18px;border:1px solid var(--z5-line);background:var(--z5-panel)}
+.zyntra-toast::before,.mo-toast:not(.err):not(.error)::before{content:"";display:inline-block;width:8px;height:8px;margin-right:9px;border-radius:50%;background:var(--z5-focus)}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .discover-card,.project-card,.mo-card{transition:transform .2s ease}
+  .discover-card:hover,.project-card:hover,.mo-card:hover{transform:translateY(-3px)}
+}
+@media (prefers-reduced-motion:no-preference){
+  .zy-skel{animation:z5-pulse 1.2s ease-in-out infinite alternate}
+  .discover-card,.project-card,.plugin-row{animation:z5-rise .35s backwards}
+  @keyframes z5-pulse{to{opacity:.45}}
+}
+/* END: Phase 5C */
