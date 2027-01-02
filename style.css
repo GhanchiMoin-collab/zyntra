@@ -11657,3 +11657,22 @@ body:not(.light-mode) .modal-overlay .modal-box{background:radial-gradient(90% 4
 }
 @media (max-width:600px){.about-feature{padding:18px}#signinModal .modal-box{padding:26px 18px}}
 /* END: Phase 5A */
+
+/* START: Phase 5B settings, profile, admin, pricing */
+#profileModal .settings-nav{border-right:1px solid var(--z5-line);padding-right:10px}
+#profileModal .settings-nav-item.active{background:linear-gradient(90deg,#7c5cff40,#7c5cff0d);box-shadow:inset 0 0 0 1px var(--z5-line)}
+#profileModal .settings-panel-title{font-family:var(--z5-head);font-size:22px;padding-bottom:12px;border-bottom:1px solid var(--z5-line);margin-bottom:16px}
+#profileModal .settings-toggle-row{padding:14px 16px;border:1px solid var(--z5-line);border-radius:14px;margin-bottom:8px}
+.profile-view-cover{background:radial-gradient(60% 140% at 20% 0,#7c5cff,transparent),radial-gradient(60% 140% at 90% 100%,#0e7490,transparent),#14103a}
+.profile-view-stat,.profile-view-usage,.adm-card,.adm-panel{border:1px solid var(--z5-line);border-radius:16px;background:var(--z5-panel)}
+.profile-view-meter{height:10px;border-radius:99px;overflow:hidden}
+.adm-head{padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid var(--z5-line)}
+.adm-refresh{min-height:40px;border-radius:99px;border:1px solid var(--z5-line)}
+.pricing-card{border-radius:22px;border:1px solid var(--z5-line);background-color:var(--z5-panel)}
+.pricing-card[data-plan="pro"]{border-color:var(--z5-glow);box-shadow:0 0 0 1px var(--z5-glow),0 18px 44px #7c5cff3d}
+.pricing-card-price{font-family:var(--z5-head);font-variant-numeric:tabular-nums}
+.pricing-card-btn{min-height:46px}
+@media (max-width:700px){#profileModal .settings-nav{border-right:0;border-bottom:1px solid var(--z5-line);padding:0 0 8px}}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){.pricing-card{transition:transform .2s ease}.pricing-card:hover{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:no-preference){.settings-panel,.profile-view-box>*{animation:z5-rise .3s both}}
+/* END: Phase 5B */
